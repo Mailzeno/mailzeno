@@ -87,7 +87,7 @@ export const LogoPatternDivider = memo(function LogoPatternDivider() {
       <svg
         ref={svgRef}
         viewBox="0 0 256 256"
-        className="block w-[500px]  max-w-none opacity-[0.09]"
+        className="block w-[500px]  max-w-none opacity-[0.20]"
         xmlns="http://www.w3.org/2000/svg"
       >
         <SvgDefs />

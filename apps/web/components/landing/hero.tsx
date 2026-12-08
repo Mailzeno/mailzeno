@@ -10,11 +10,7 @@ export function Hero() {
 
       <div className="mx-auto py-10 max-w-6xl px-6">
         <div className="py-10 sm:py-10 lg:py-10 text-center flex flex-col items-center">
-          {/* Micro label */}
-          <span className="inline-flex items-center rounded-full border border-border bg-muted/40 px-4 py-1 text-xs sm:text-sm text-muted-foreground backdrop-blur-md">
-            ✦ Modern Email Infrastructure
-          </span>
-
+          
           {/* Heading */}
           <h1 className="mt-8 max-w-4xl text-4xl sm:text-6xl lg:text-7xl font-semibold tracking-tight leading-[1.03]">
             Design Beautiful Emails <br className="hidden lg:inline" />

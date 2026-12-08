@@ -34,7 +34,7 @@ export default function PrivacyPolicyPage() {
             Privacy Policy
           </h1>
           <p className="mt-4 max-w-2xl text-sm text-muted-foreground sm:text-base">
-            Last updated: April 13, 2026
+            Last updated: December 9, 2026
           </p>
 
           <div className="mt-6 flex flex-wrap gap-2 text-xs sm:text-sm">
@@ -63,7 +63,7 @@ export default function PrivacyPolicyPage() {
                 Privacy Policy
               </h1>
               <p className="mt-4 text-sm text-muted-foreground">
-                Last updated: April 13, 2026
+                Last updated: December 9, 2026
               </p>
 
               <p className="mt-6 text-xs font-medium uppercase tracking-[0.15em] text-muted-foreground">
@@ -126,7 +126,10 @@ export default function PrivacyPolicyPage() {
                 </p>
                 <p>
                   We also use operational logs for security monitoring,
-                  troubleshooting, and product analytics.
+                  troubleshooting, and product analytics. Google user data
+                  (including Gmail OAuth tokens and connected Google email
+                  addresses) is never used for advertising, third-party product
+                  analytics, or training AI models.
                 </p>
               </div>
             </article>
@@ -154,50 +157,98 @@ export default function PrivacyPolicyPage() {
               </p>
             </article>
 
-           <article id="third-party" className="border-t pt-8">
-  <h2 className="text-2xl font-semibold text-foreground">
-    6. Third-Party Services and Google User Data
-  </h2>
+            <article id="third-party" className="border-t pt-8">
+              <h2 className="text-2xl font-semibold text-foreground">
+                6. Third-Party Services and Google User Data
+              </h2>
 
-  <div className="mt-3 space-y-3">
-    <p>
-      When you connect a Google Account to MailZeno, MailZeno may access
-      Google user data that is necessary to authenticate your account and
-      provide email-sending functionality. This may include your Google
-      Account email address, authentication information, OAuth access
-      tokens, refresh tokens, and other data covered by the permissions
-      you authorize.
-    </p>
+              <div className="mt-3 space-y-3">
+                <p>
+                  When you connect a Google Account to MailZeno, MailZeno may
+                  access Google user data that is necessary to authenticate your
+                  account and provide email-sending functionality. This may
+                  include your Google Account email address, authentication
+                  information, OAuth access tokens, refresh tokens, and other
+                  data covered by the permissions you authorize.
+                </p>
 
-    <p>
-      MailZeno does not sell, rent, or transfer Google user data to
-      advertising platforms, data brokers, or other third parties for
-      advertising or unrelated purposes.
-    </p>
+                <h3 className="pt-2 text-base font-semibold text-foreground">
+                  With Whom We Share, Transfer, or Disclose Google User Data
+                </h3>
 
-    <p>
-      Google user data may be processed or transferred only to service
-      providers that are necessary to operate, secure, and provide
-      MailZeno's user-facing functionality, and only for the purposes
-      described in this Privacy Policy. Such providers are required to
-      protect the data and may not use Google user data for their own
-      independent purposes.
-    </p>
+                <p>
+                  MailZeno does <strong>not</strong> sell, rent, share,
+                  transfer, or disclose Google user data to any third parties,
+                  advertising platforms, data brokers, third-party analytics
+                  providers, or AI model providers, except in the strictly
+                  limited circumstances described below:
+                </p>
 
-    <p>
-      MailZeno may also disclose Google user data when required by
-      applicable law, to protect the security of MailZeno and its users,
-      or in connection with a merger, acquisition, or sale of assets
-      where permitted by applicable law and Google's policies.
-    </p>
+                <ul className="list-disc space-y-2 pl-5">
+                  <li>
+                    <strong className="text-foreground">
+                      Application Hosting Infrastructure (Vercel):
+                    </strong>{" "}
+                    Our web application and API endpoints are hosted on Vercel,
+                    which processes incoming requests in transit solely to
+                    operate MailZeno&apos;s functionality and is prohibited from
+                    using Google user data for any independent purpose.
+                  </li>
+                  <li>
+                    <strong className="text-foreground">
+                      Database &amp; Authentication Infrastructure (Supabase):
+                    </strong>{" "}
+                    Connected Google account email addresses and encrypted
+                    Google OAuth tokens (encrypted at rest before storage) are
+                    stored in Supabase solely to authenticate your SMTP
+                    connection and process email-sending requests you initiate.
+                    Supabase acts strictly as an infrastructure processor and is
+                    prohibited from using Google user data for any independent
+                    purpose.
+                  </li>
+                  <li>
+                    <strong className="text-foreground">
+                      Google APIs &amp; Gmail SMTP Servers:
+                    </strong>{" "}
+                    When you send an email through MailZeno using your connected
+                    Google account, your OAuth credentials and message delivery
+                    requests are transmitted to Google solely to authenticate
+                    and deliver the emails you initiate.
+                  </li>
+                  <li>
+                    <strong className="text-foreground">
+                      Security &amp; Legal Compliance:
+                    </strong>{" "}
+                    MailZeno may disclose Google user data only if necessary for
+                    security purposes (such as investigating abuse) or when
+                    required by applicable law or valid legal process.
+                  </li>
+                  <li>
+                    <strong className="text-foreground">
+                      Business Transfers (With Prior Consent):
+                    </strong>{" "}
+                    MailZeno may transfer data in connection with a merger,
+                    acquisition, or sale of assets only after obtaining explicit
+                    prior consent from the user and in compliance with
+                    Google&apos;s policies.
+                  </li>
+                </ul>
 
-    <p>
-      MailZeno's use of information received from Google APIs will adhere
-      to the Google API Services User Data Policy, including the Limited
-      Use requirements.
-    </p>
-  </div>
-</article>
+                <p>
+                  MailZeno&apos;s use and transfer to any other app of
+                  information received from Google APIs will adhere to the{" "}
+                  <a
+                    href="https://developers.google.com/terms/api-services-user-data-policy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-4 hover:text-foreground"
+                  >
+                    Google API Services User Data Policy
+                  </a>
+                  , including the Limited Use requirements.
+                </p>
+              </div>
+            </article>
 
             <article id="transfers" className="border-t pt-8">
               <h2 className="text-2xl font-semibold text-foreground">
