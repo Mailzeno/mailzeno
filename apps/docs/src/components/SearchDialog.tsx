@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Fuse from "fuse.js";
 import { useRouter } from "next/navigation";
 import { Search, Loader2 } from "lucide-react";
@@ -23,7 +23,6 @@ export function SearchDialog({
   const listRef = useRef<HTMLUListElement>(null);
 
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<SearchItem[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [fuse, setFuse] = useState<Fuse<SearchItem> | null>(null);
   const [loading, setLoading] = useState(true);
@@ -66,17 +65,10 @@ export function SearchDialog({
       document.removeEventListener("mousedown", handleClickOutside);
   }, [open, setOpen]);
 
-  // Search logic
-  useEffect(() => {
-    if (!query || !fuse) {
-      setResults([]);
-      setActiveIndex(0);
-      return;
-    }
-
-    const res = fuse.search(query).slice(0, 8);
-    setResults(res.map((r) => r.item));
-    setActiveIndex(0);
+  // Search results are derived from the query and index
+  const results = useMemo<SearchItem[]>(() => {
+    if (!query || !fuse) return [];
+    return fuse.search(query).slice(0, 8).map((r) => r.item);
   }, [query, fuse]);
 
   // Scroll active item
@@ -132,7 +124,7 @@ export function SearchDialog({
             autoFocus
             placeholder="Search documentation..."
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => { setQuery(e.target.value); setActiveIndex(0); }}
             className="flex-1 bg-transparent outline-none text-base placeholder:text-text-tertiary"
           />
           <div className="text-xs px-2 py-1 rounded-md bg-bg-secondary text-text-tertiary border border-border-primary">
@@ -176,7 +168,7 @@ export function SearchDialog({
             query && (
               <div className="p-6 text-sm text-text-tertiary text-center">
                 No results found for{" "}
-                <span className="font-medium">"{query}"</span>
+                <span className="font-medium">&quot;{query}&quot;</span>
               </div>
             )
           )}

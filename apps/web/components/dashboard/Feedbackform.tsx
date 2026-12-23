@@ -13,7 +13,7 @@ export function FeedbackDropdown({
   setFeedbackOpen: (v: boolean) => void;
   feedback: string;
   setFeedback: (v: string) => void;
-  feedbackInputRef: RefObject<HTMLTextAreaElement>;
+  feedbackInputRef: RefObject<HTMLTextAreaElement | null>;
 }) {
   return (
     <div className="relative">
