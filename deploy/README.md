@@ -111,9 +111,32 @@ docker compose up -d --build
 docker image prune -f
 ```
 
-Or enable the GitHub Actions workflow (`.github/workflows/deploy.yml`) by
-adding the repository secrets it lists — then every push to `main` deploys
-automatically over SSH.
+Or add this GitHub Actions workflow as `.github/workflows/deploy.yml` in the
+repo, plus repository secrets `DEPLOY_HOST` (VM IP), `DEPLOY_USER` (e.g.
+`ubuntu`) and `DEPLOY_SSH_KEY` (private key whose public key is on the VM) —
+then every push to `main` deploys automatically over SSH:
+
+```yaml
+name: Deploy to VM
+on:
+  push:
+    branches: [main]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            cd ~/mailzeno
+            git pull
+            docker compose up -d --build
+            docker image prune -f
+```
 
 ## 9. Backups
 
