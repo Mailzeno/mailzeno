@@ -97,21 +97,33 @@ npm run dev
 
 ## Environment Variables
 
-The following environment variables are required:
+Copy `.env.example` to `.env.local` and fill in real values. Never
+commit `.env.local`. The full set of variables is:
 
-```
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_APP_URL` | Public URL of the app |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anonymous key |
+| `NEXT_PUBLIC_FORMS_SDK_CDN_URL` | Forms SDK CDN URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server only) |
+| `SMTP_SECRET_KEY` | Secret for SMTP credential handling |
+| `API_KEY_PREFIX` | Prefix for generated API keys |
+| `ENCRYPTION_KEY` | 32-byte hex key for credential encryption |
+| `CRON_SECRET` | Secret for scheduled cleanup endpoints |
+| `UPSTASH_REDIS_REST_URL` | Upstash Redis REST URL (rate limiting) |
+| `UPSTASH_REDIS_REST_TOKEN` | Upstash Redis REST token |
+| `RATE_LIMIT_TEST` | Rate-limit test toggle |
+| `GROQ_API_KEY` | Groq API key (AI-assisted composition) |
+| `GROQ_MODEL` | Groq model name |
+| `MZ_API_KEY` | Internal MailZeno API key |
+| `GOOGLE_SMTP_CLIENT_ID` | Google OAuth client for Gmail SMTP connect |
+| `GOOGLE_SMTP_CLIENT_SECRET` | Google OAuth secret for Gmail SMTP connect |
+| `GOOGLE_LOGIN_CLIENT_ID` | Google OAuth client for Login with Google |
+| `GOOGLE_LOGIN_CLIENT_SECRET` | Google OAuth secret for Login with Google |
 
-SUPABASE_URL:Your Supabase URL
-SUPABASE_ANON_KEY: Your Supabase Anon Key
-SUPABASE_SERVICE_ROLE_KEY: Service Role
-ENCRYPTION_KEY:           //(32-byte hex)
-UPSTASH_REDIS_REST_URL: Your Upstash Url
-UPSTASH_REDIS_REST_TOKEN: Redis Token
-GROQ_API_KEY: Groq Api
-
-```
-
-Ensure all secrets are properly configured before running locally.
+For production self-hosting, see the root `.env.production.example` and
+the [deployment guide](../../deploy/README.md).
 
 ---
 
