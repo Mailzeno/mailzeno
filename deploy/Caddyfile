@@ -1,0 +1,19 @@
+# MailZeno reverse proxy. Caddy fetches and renews Let's Encrypt certificates
+# automatically. Point mailzeno.dev, www.mailzeno.dev and docs.mailzeno.dev
+# DNS A records at this server first (see deploy/README.md).
+# If the records are behind the Cloudflare proxy (orange cloud), set the
+# Cloudflare SSL/TLS mode to "Full (strict)".
+
+mailzeno.dev {
+	reverse_proxy web:3000
+	encode gzip zstd
+}
+
+www.mailzeno.dev {
+	redir https://mailzeno.dev{uri} permanent
+}
+
+docs.mailzeno.dev {
+	reverse_proxy docs:3001
+	encode gzip zstd
+}
