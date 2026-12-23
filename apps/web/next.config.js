@@ -4,6 +4,8 @@ const pkg = require("./package.json");
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Self-contained server build for Docker self-hosting (deploy/README.md).
+  output: 'standalone',
   typescript: {
     ignoreBuildErrors: true,
   },
