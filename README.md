@@ -255,6 +255,6 @@ Please open an issue before submitting major changes.
 
 ## 📄 License
 
-The open-source packages under `/packages` are licensed under the MIT License.
+The open-source packages under `/packages` and the documentation under `/apps/docs` are licensed under the MIT License (see [LICENSE](LICENSE)).
 
-The SaaS application code under `/apps/web` is part of the MailZeno hosted service and is not intended for commercial redistribution.
+The hosted service application under `/apps/web` is governed by its own license terms (see [apps/web/LICENSE](apps/web/LICENSE)) and is not covered by the MIT License.

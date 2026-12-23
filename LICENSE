@@ -1,3 +1,14 @@
+MailZeno is an open-core product. Licensing in this repository is scoped
+by directory:
+
+- `packages/` (the SDK and SMTP engine) and `apps/docs/` (documentation)
+  are licensed under the MIT License below.
+- `apps/web/` contains the MailZeno hosted service application and is
+  governed by its own license terms in `apps/web/LICENSE`. The MIT
+  License below does not apply to `apps/web/`.
+
+---
+
 MIT License
 
 Copyright (c) 2026 MailZeno
