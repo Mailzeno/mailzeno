@@ -114,7 +114,7 @@ await mailzeno.emails.send({
   to: "user@example.com",
   templateKey: "welcome_email",
   variables: {
-    name: "Harsh",
+    name: "Ada",
     company: "MailZeno"
   }
 })
@@ -228,11 +228,23 @@ This separation keeps the SMTP engine reusable while enforcing SaaS policies at 
 ```
 mailzeno/
 ├─ packages/
-│  ├─ core/
-│  └─ client/
+│  ├─ client/   Official JavaScript SDK (MIT)
+│  └─ core/     SMTP engine (MIT)
 ├─ apps/
-│  └─ web/
+│  ├─ web/      Hosted service application
+│  └─ docs/     Documentation site (MIT)
+├─ deploy/      Self-hosting deployment guide and reverse-proxy config
+├─ assets/      README and brand assets
+└─ .github/     CI, issue templates, and Dependabot configuration
 ```
+
+## 🖥️ Self-Hosting
+
+MailZeno can be self-hosted with Docker on any Linux server. The
+deployment guide covers server preparation, environment configuration,
+HTTPS, DNS, scheduled jobs, updates, and backups:
+
+**[Self-hosting guide](deploy/README.md)**
 
 ---
 
@@ -247,9 +259,10 @@ Breaking changes may occur before v1 stable.
 
 ## 🤝 Contributing
 
-Contributions and feedback are welcome.
-
-Please open an issue before submitting major changes.
+Contributions and feedback are welcome. Please read
+[CONTRIBUTING.md](CONTRIBUTING.md) for the repository layout, local
+setup, and pull request process, and open an issue before submitting
+major changes.
 
 ---
 
