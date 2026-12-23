@@ -56,9 +56,9 @@ function ConnectingLines({
   step,
   containerRef,
 }: {
-  panelRefs: React.MutableRefObject<(HTMLDivElement | null)[]>
+  panelRefs: React.RefObject<(HTMLDivElement | null)[]>
   step: number
-  containerRef: React.RefObject<HTMLDivElement>
+  containerRef: React.RefObject<HTMLDivElement | null>
 }) {
   const [lines, setLines] = useState<{ x1: number; y1: number; x2: number; y2: number }[]>([])
 

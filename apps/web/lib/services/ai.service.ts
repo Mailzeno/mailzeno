@@ -140,8 +140,13 @@ export async function generateEmailAI({
   const systemPrompt = buildSystemPrompt(mode, type);
   const userInput = validateInput(type, prompt, content);
 
+  const model = process.env.GROQ_MODEL;
+  if (!model) {
+    throw new Error("GROQ_MODEL is not configured.");
+  }
+
   const response = await groq.chat.completions.create({
-   model: process.env.GROQ_MODEL,
+    model,
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: userInput },

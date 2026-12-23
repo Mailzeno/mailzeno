@@ -8,7 +8,7 @@ export function SearchBar({
   searchInputRef,
   className,
 }: {
-  searchInputRef: RefObject<HTMLInputElement>;
+  searchInputRef: RefObject<HTMLInputElement | null>;
   className?: string;
 }) {
   const router = useRouter();

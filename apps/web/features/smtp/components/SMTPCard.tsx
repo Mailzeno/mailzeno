@@ -12,7 +12,7 @@ import { useState } from "react";
 interface Props {
   smtp: SMTPAccount;
   processingId: string | null;
-  onToggle: (id: string) => void;
+  onToggle: (id: string, current: boolean) => void;
   onDelete: (id: string) => void;
 }
 
@@ -100,7 +100,7 @@ export default function SMTPCard({
           <button
             type="button"
             disabled={isProcessing}
-            onClick={() => onToggle(smtp.id)}
+            onClick={() => onToggle(smtp.id, smtp.is_default)}
             className={`flex items-center gap-2 px-3 py-2 rounded-md border text-sm transition ${
               smtp.is_default
                 ? "bg-green-500/10 text-green-600 border-green-500/20"
@@ -201,7 +201,7 @@ export default function SMTPCard({
                 type="button"
                 disabled={isProcessing}
                 onClick={() => {
-                  onToggle(smtp.id);
+                  onToggle(smtp.id, smtp.is_default);
                   setPcModalOpen(false);
                 }}
                 className={`flex-1 flex items-center justify-center gap-2 rounded-md border py-2 text-sm transition ${
@@ -304,7 +304,7 @@ export default function SMTPCard({
                 type="button"
                 disabled={isProcessing}
                 onClick={() => {
-                  onToggle(smtp.id);
+                  onToggle(smtp.id, smtp.is_default);
                   setMobileDrawerOpen(false);
                 }}
                 className={`flex-1 flex items-center justify-center gap-2 rounded-md border py-2 text-sm transition ${
