@@ -8,15 +8,17 @@ export function FeedbackDropdown({
   feedback,
   setFeedback,
   feedbackInputRef,
+  className,
 }: {
   feedbackOpen: boolean;
   setFeedbackOpen: (v: boolean) => void;
   feedback: string;
   setFeedback: (v: string) => void;
   feedbackInputRef: RefObject<HTMLTextAreaElement | null>;
+  className?: string;
 }) {
   return (
-    <div className="relative">
+    <div className={`relative ${className ?? ""}`}>
       <div
         onClick={() => setFeedbackOpen(!feedbackOpen)}
         className="flex text-sm p-1 mt-0.5 cursor-pointer rounded-md items-center justify-center hover:bg-muted"
