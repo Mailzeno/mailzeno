@@ -122,6 +122,10 @@ export class MailZeno {
       } catch (error: any) {
         clearTimeout(timeoutId);
 
+        if (error instanceof MailZenoError) {
+          throw error;
+        }
+
         if (error?.name === "AbortError") {
           throw new MailZenoError("Request timed out", {
             status: 408,
