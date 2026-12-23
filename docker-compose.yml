@@ -1,7 +1,7 @@
-# MailZeno self-hosted stack (Oracle Cloud Always Free VM or any Linux server).
+# MailZeno self-hosted stack for any Linux server.
 # Usage: cp .env.production.example .env.production  # fill in values
 #        docker compose up -d --build
-# See deploy/README.md for the full Oracle + Cloudflare DNS walkthrough.
+# See deploy/README.md for the full deployment walkthrough.
 
 services:
   web:
