@@ -54,6 +54,7 @@
     "nodemailer": "^8.0.1"
   },
   "devDependencies": {
+    "@types/react": "^19",
     "tsup": "^8.0.0",
     "typescript": "^5.0.0",
     "vitest": "^3.2.4"
