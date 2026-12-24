@@ -39,7 +39,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     if (!data?.user) return null;
     return {
       id: data.user.id,
-      email: data.user.email,
+      email: data.user.email ?? "",
       name: data.user.name ?? null,
       image: data.user.image ?? null,
     };
