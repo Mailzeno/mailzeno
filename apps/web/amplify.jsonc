@@ -1,0 +1,41 @@
+{
+  // MailZeno managed backend configuration.
+  // This file is the source of truth for the backend definition; the same
+  // configuration is stored on the deployment environment so Git-based
+  // deployments apply it consistently.
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  },
+  "backend": {
+    "auth": {
+      "appName": "MailZeno",
+      "trustedOrigins": [
+        "https://mailzeno.dev",
+        "https://www.mailzeno.dev",
+        "https://mailzeno.amplify.app",
+        "http://localhost:3000"
+      ],
+      "emailAndPassword": {
+        "enabled": true
+      },
+      "socialProviders": {
+        "google": {
+          "clientId": "${env:GOOGLE_LOGIN_CLIENT_ID}",
+          "clientSecret": "${env:GOOGLE_LOGIN_CLIENT_SECRET}"
+        },
+        "github": {
+          "clientId": "${env:GITHUB_CLIENT_ID}",
+          "clientSecret": "${env:GITHUB_CLIENT_SECRET}"
+        }
+      },
+      "account": {
+        "accountLinking": {
+          "enabled": true,
+          "trustedProviders": ["google", "github"]
+        }
+      }
+    }
+  }
+}
