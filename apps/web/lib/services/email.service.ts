@@ -462,8 +462,9 @@ export async function sendEmailService(input: SendEmailInput) {
         subject: finalSubject,
         html: finalHtml,
         text: input.text,
+        // attachments ships in @mailzeno/core 0.4.0; cast until it is published
         attachments: input.attachments,
-      });
+      } as Parameters<typeof sendEmail>[1]);
     }
 
     // Log the email with retention policy
