@@ -1,26 +1,12 @@
-import { NextResponse } from "next/server"
-import { supabaseAdmin } from "@/lib/supabase/admin"
+import { NextResponse } from "next/server";
+import { queryOne } from "@/lib/db/pool";
 
-export const runtime = "nodejs"
+export const runtime = "nodejs";
 
 export async function GET() {
   try {
     // Simple DB check
-    const { error } = await supabaseAdmin
-      .from("profiles")
-      .select("id")
-      .limit(1)
-
-    if (error) {
-      return NextResponse.json(
-        {
-          status: "error",
-          message: "Database unreachable",
-          timestamp: new Date().toISOString(),
-        },
-        { status: 500 }
-      )
-    }
+    await queryOne("select 1 as ok");
 
     return NextResponse.json(
       {
@@ -28,16 +14,16 @@ export async function GET() {
         service: "mailzeno-api",
         timestamp: new Date().toISOString(),
       },
-      { status: 200 }
-    )
-  } catch (err: any) {
+      { status: 200 },
+    );
+  } catch (err) {
     return NextResponse.json(
       {
         status: "error",
-        message: err.message,
+        message: err instanceof Error ? err.message : "Database unreachable",
         timestamp: new Date().toISOString(),
       },
-      { status: 500 }
-    )
+      { status: 500 },
+    );
   }
 }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth/session";
+import { query } from "@/lib/db/pool";
 
 export const runtime = "nodejs";
 
@@ -7,12 +8,8 @@ export async function PATCH(
   req: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
-  const supabase = await createClient();
   const { id } = await context.params;
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -22,71 +19,71 @@ export async function PATCH(
   const { is_active, is_default } = body;
 
   try {
-    // 🔹 Toggle active
+    // Toggle active
     if (typeof is_active === "boolean") {
-      const { error } = await supabase
-        .from("smtp_accounts")
-        .update({ is_active })
-        .eq("id", id)
-        .eq("user_id", user.id);
-
-      if (error) throw error;
+      await query(
+        `update public.smtp_accounts
+         set is_active = $1, updated_at = now()
+         where id = $2 and user_id = $3`,
+        [is_active, id, user.id],
+      );
     }
 
-    // 🔹 Set default SMTP
+    // Set default SMTP
     if (is_default === true) {
-      const { error } = await supabase
-        .from("smtp_accounts")
-        .update({ is_default: false })
-        .eq("user_id", user.id);
+      await query(
+        `update public.smtp_accounts
+         set is_default = false, updated_at = now()
+         where user_id = $1`,
+        [user.id],
+      );
 
-      if (error) throw error;
-
-      await supabase
-        .from("smtp_accounts")
-        .update({ is_default: true })
-        .eq("id", id)
-        .eq("user_id", user.id);
+      await query(
+        `update public.smtp_accounts
+         set is_default = true, updated_at = now()
+         where id = $1 and user_id = $2`,
+        [id, user.id],
+      );
     }
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { error: error.message || "Failed to update SMTP" },
+      {
+        error:
+          error instanceof Error ? error.message : "Failed to update SMTP",
+      },
       { status: 500 },
     );
   }
 }
 
-// 🔹 Delete SMTP
+// Delete SMTP
 export async function DELETE(
   _req: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
-  const supabase = await createClient();
   const { id } = await context.params;
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
-    const { error } = await supabase
-      .from("smtp_accounts")
-      .delete()
-      .eq("id", id)
-      .eq("user_id", user.id);
-
-    if (error) throw error;
+    await query(
+      `delete from public.smtp_accounts
+       where id = $1 and user_id = $2`,
+      [id, user.id],
+    );
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { error: error.message || "Failed to delete SMTP" },
+      {
+        error:
+          error instanceof Error ? error.message : "Failed to delete SMTP",
+      },
       { status: 500 },
     );
   }

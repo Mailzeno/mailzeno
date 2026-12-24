@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth/session";
+import { query, queryOne } from "@/lib/db/pool";
 
 /* util */
 
@@ -9,33 +10,27 @@ function extractVariables(text: string) {
   return [...new Set(matches.map((m) => m[1].trim()))];
 }
 
-/* get by id*/
+/* get by id */
 
 export async function GET(
   req: Request,
-  context: { params: Promise<{ id: string }> }
+  context: { params: Promise<{ id: string }> },
 ) {
   const { id } = await context.params;
-
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
 
-  const { data, error } = await supabase
-    .from("templates")
-    .select("*")
-    .eq("id", id)
-    .eq("user_id", user.id)
-    .single();
+  const data = await queryOne(
+    `select * from public.templates
+     where id = $1 and user_id = $2`,
+    [id, user.id],
+  );
 
-  if (error) {
-    return NextResponse.json({ message: error.message }, { status: 400 });
+  if (!data) {
+    return NextResponse.json({ message: "Template not found" }, { status: 400 });
   }
 
   return NextResponse.json({ data });
@@ -45,15 +40,10 @@ export async function GET(
 
 export async function PUT(
   req: Request,
-  context: { params: Promise<{ id: string }> }
+  context: { params: Promise<{ id: string }> },
 ) {
   const { id } = await context.params;
-
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
@@ -64,66 +54,62 @@ export async function PUT(
   if (!name || !subject || !body) {
     return NextResponse.json(
       { message: "All fields are required" },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
   const variables = extractVariables(subject + " " + body);
 
-  const { data, error } = await supabase
-    .from("templates")
-    .update({
-      name,
-      subject,
-      body,
-      variables,
-      updated_at: new Date(),
-    })
-    .eq("id", id)
-    .eq("user_id", user.id)
-    .select()
-    .single();
+  try {
+    const data = await queryOne(
+      `update public.templates
+       set name = $1, subject = $2, body = $3, variables = $4,
+           updated_at = now()
+       where id = $5 and user_id = $6
+       returning *`,
+      [name, subject, body, variables, id, user.id],
+    );
 
-  if (error) {
-    return NextResponse.json({ message: error.message }, { status: 400 });
+    if (!data) {
+      return NextResponse.json(
+        { message: "Template not found" },
+        { status: 400 },
+      );
+    }
+
+    return NextResponse.json({ data });
+  } catch (err) {
+    return NextResponse.json(
+      { message: err instanceof Error ? err.message : "Failed to update template" },
+      { status: 400 },
+    );
   }
-
-  return NextResponse.json({ data });
 }
 
 /* Delete */
 
 export async function DELETE(
   req: Request,
-  context: { params: Promise<{ id: string }> }
+  context: { params: Promise<{ id: string }> },
 ) {
   const { id } = await context.params;
-
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
 
-  const { data, error } = await supabase
-    .from("templates")
-    .delete()
-    .eq("id", id)
-    .eq("user_id", user.id)
-    .select();
+  const data = await query(
+    `delete from public.templates
+     where id = $1 and user_id = $2
+     returning id`,
+    [id, user.id],
+  );
 
-  if (error) {
-    return NextResponse.json({ message: error.message }, { status: 400 });
-  }
-
-  if (!data || data.length === 0) {
+  if (data.length === 0) {
     return NextResponse.json(
       { message: "Template not found" },
-      { status: 404 }
+      { status: 404 },
     );
   }
 

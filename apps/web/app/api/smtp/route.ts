@@ -1,44 +1,41 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth/session";
+import { query, queryOne } from "@/lib/db/pool";
 import { createEncryptionService } from "@/lib/encryption";
 
 export const runtime = "nodejs";
 
-// 🔹 GET SMTP Accounts (User-scoped)
+// GET SMTP Accounts (User-scoped)
 export async function GET() {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { data, error } = await supabase
-    .from("smtp_accounts")
-    .select(
-      "id, name, host, port, username, from_email, from_name, is_active, is_default, created_at",
-    )
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: false });
+  try {
+    const data = await query(
+      `select id, name, host, port, username, from_email, from_name,
+              is_active, is_default, created_at
+       from public.smtp_accounts
+       where user_id = $1
+       order by created_at desc`,
+      [user.id],
+    );
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ data });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to fetch SMTP accounts" },
+      { status: 500 },
+    );
   }
-
-  return NextResponse.json({ data });
 }
 
-// 🔹 Create SMTP
+// Create SMTP
 export async function POST(req: NextRequest) {
-  const supabase = await createClient();
+  const user = await getSessionUser();
   const encryption = createEncryptionService();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -66,36 +63,41 @@ export async function POST(req: NextRequest) {
 
   const encryptedPassword = encryption.encrypt(password);
 
-  // 🔥 Deactivate old SMTP accounts
+  try {
+    const countRow = await queryOne<{ count: string }>(
+      `select count(*)::text as count
+       from public.smtp_accounts
+       where user_id = $1`,
+      [user.id],
+    );
 
-  const { count } = await supabase
-    .from("smtp_accounts")
-    .select("*", { count: "exact", head: true })
-    .eq("user_id", user.id);
+    const isDefault = Number(countRow?.count ?? 0) === 0;
 
-  const isDefault = count === 0;
+    const data = await queryOne(
+      `insert into public.smtp_accounts
+         (user_id, name, host, port, username, password_encrypted,
+          from_email, from_name, secure, is_active, is_default)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, true, $10)
+       returning *`,
+      [
+        user.id,
+        name,
+        host,
+        Number(port),
+        username,
+        encryptedPassword,
+        from_email,
+        from_name ?? null,
+        secure ?? true,
+        isDefault,
+      ],
+    );
 
-  const { data, error } = await supabase
-    .from("smtp_accounts")
-    .insert({
-      user_id: user.id,
-      name,
-      host,
-      port: Number(port),
-      username,
-      password_encrypted: encryptedPassword,
-      from_email,
-      from_name,
-      secure,
-      is_active: true,
-      is_default: isDefault,
-    })
-    .select()
-    .single();
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ data });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to create SMTP account" },
+      { status: 500 },
+    );
   }
-
-  return NextResponse.json({ data });
 }

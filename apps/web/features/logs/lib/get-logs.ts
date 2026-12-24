@@ -1,30 +1,41 @@
-import { createClient } from "@/lib/supabase/server";
+import { query, queryOne } from "@/lib/db/pool";
+
+export interface EmailLog {
+  id: string;
+  to_email: string;
+  subject: string;
+  html: string | null;
+  error: string | null;
+  status: string;
+  created_at: string;
+}
 
 export async function getLogs(userId: string, page = 1, status?: string) {
-  const supabase = await createClient();
-
   const PAGE_SIZE = 20;
-  const from = (page - 1) * PAGE_SIZE;
-  const to = from + PAGE_SIZE - 1;
+  const offset = (page - 1) * PAGE_SIZE;
+  const hasStatus = Boolean(status && status !== "all");
 
-  let query = supabase
-    .from("emails_log")
-    .select("id, to_email, subject, html, error, status, created_at", {
-      count: "exact",
-    })
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false })
-    .range(from, to);
+  const logs = await query<EmailLog>(
+    `select id, to_email, subject, html, error, status, created_at
+     from public.emails_log
+     where user_id = $1
+       ${hasStatus ? "and status = $4" : ""}
+     order by created_at desc
+     limit $2 offset $3`,
+    hasStatus ? [userId, PAGE_SIZE, offset, status] : [userId, PAGE_SIZE, offset],
+  );
 
-  if (status && status !== "all") {
-    query = query.eq("status", status);
-  }
-
-  const { data, count } = await query;
+  const totalRow = await queryOne<{ count: string }>(
+    `select count(*)::text as count
+     from public.emails_log
+     where user_id = $1
+       ${hasStatus ? "and status = $2" : ""}`,
+    hasStatus ? [userId, status] : [userId],
+  );
 
   return {
-    logs: data ?? [],
-    total: count ?? 0,
+    logs,
+    total: Number(totalRow?.count ?? 0),
     pageSize: PAGE_SIZE,
   };
 }

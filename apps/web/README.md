@@ -15,7 +15,7 @@ https://mailzeno.dev
 
 The web application provides:
 
-- User authentication (Supabase)
+- User authentication (email/password, Google and GitHub sign-in)
 - API key management
 - SMTP configuration management
 - Email sending dashboard
@@ -31,7 +31,8 @@ This app integrates with the MailZeno Core engine (`@mailzeno/core`) and the pub
 
 - Framework: Next.js (App Router)
 - Runtime: Node.js >= 18
-- Database: Supabase (Postgres + Auth)
+- Database: PostgreSQL (managed backend or self-hosted Docker stack)
+- Authentication: Better Auth (managed service or in-process for self-hosting)
 - API-first design (versioned `/api/v1`)
 - Redis-based rate limiting
 - Encrypted SMTP credential storage (AES-256-GCM)
@@ -103,10 +104,11 @@ commit `.env.local`. The full set of variables is:
 | Variable | Purpose |
 | --- | --- |
 | `NEXT_PUBLIC_APP_URL` | Public URL of the app |
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anonymous key |
 | `NEXT_PUBLIC_FORMS_SDK_CDN_URL` | Forms SDK CDN URL |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server only) |
+| `DATABASE_URL` | PostgreSQL connection string (self-hosted deployments) |
+| `BETTER_AUTH_SECRET` | Authentication secret (self-hosted deployments) |
+| `NEXT_PUBLIC_AMPLIFY_BACKEND_URL` | Managed backend URL (managed deployments) |
+| `NEXT_PUBLIC_AMPLIFY_BACKEND_PUBLISHABLE_KEY` | Managed backend publishable key (managed deployments) |
 | `SMTP_SECRET_KEY` | Secret for SMTP credential handling |
 | `API_KEY_PREFIX` | Prefix for generated API keys |
 | `ENCRYPTION_KEY` | 32-byte hex key for credential encryption |
@@ -121,6 +123,13 @@ commit `.env.local`. The full set of variables is:
 | `GOOGLE_SMTP_CLIENT_SECRET` | Google OAuth secret for Gmail SMTP connect |
 | `GOOGLE_LOGIN_CLIENT_ID` | Google OAuth client for Login with Google |
 | `GOOGLE_LOGIN_CLIENT_SECRET` | Google OAuth secret for Login with Google |
+| `GITHUB_CLIENT_ID` | GitHub OAuth client for GitHub sign-in |
+| `GITHUB_CLIENT_SECRET` | GitHub OAuth secret for GitHub sign-in |
+| `SYSTEM_SMTP_HOST` | Optional system mailer host for authentication emails (self-hosted) |
+| `SYSTEM_SMTP_PORT` | Optional system mailer port |
+| `SYSTEM_SMTP_USER` | Optional system mailer username |
+| `SYSTEM_SMTP_PASSWORD` | Optional system mailer password |
+| `SYSTEM_SMTP_FROM` | Optional system mailer sender address |
 
 For production self-hosting, see the root `.env.production.example` and
 the [deployment guide](../../deploy/README.md).
@@ -136,4 +145,4 @@ Do not deploy this application without properly securing:
 - Environment variables
 - API keys
 - Redis configuration
-- Supabase RLS policies
+- Database access controls and backups

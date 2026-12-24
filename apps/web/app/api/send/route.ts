@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth/session";
+import { ensureProfile, queryOne } from "@/lib/db/pool";
 import { sendEmailService } from "@/lib/services/email.service";
 import { checkRateLimit } from "@/lib/rate-limit";
 
@@ -10,16 +11,10 @@ export async function POST(req: NextRequest) {
   const startTime = Date.now();
 
   try {
-    const supabase = await createClient();
+    // Authenticate user from the session
+    const user = await getSessionUser();
 
-  //  Authenticate user from Supabase session
-
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
+    if (!user) {
       return NextResponse.json(
         { error: "Unauthorized", code: "unauthorized" },
         { status: 401, headers: { "x-request-id": requestId } }
@@ -28,11 +23,12 @@ export async function POST(req: NextRequest) {
 
     // Fetch user profile to determine plan for rate limiting
 
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("plan")
-      .eq("id", user.id)
-      .single();
+    await ensureProfile(user.id, user.name);
+
+    const profile = await queryOne<{ plan: string }>(
+      `select plan from public.profiles where id = $1`,
+      [user.id],
+    );
 
     if (!profile) {
       return NextResponse.json(
@@ -100,7 +96,7 @@ export async function POST(req: NextRequest) {
     const result = await sendEmailService({
       userId: user.id,
       smtpId,
-      from: user.email!, // trusted from session
+      from: user.email, // trusted from session
       to,
       subject,
       html,

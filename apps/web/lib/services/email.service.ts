@@ -1,5 +1,5 @@
 import { sendEmail, SMTPConfig } from "@mailzeno/core";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { query, queryOne } from "@/lib/db/pool";
 import { createEncryptionService } from "@/lib/encryption";
 import { PLAN_CONFIG } from "@/lib/plans";
 
@@ -215,39 +215,43 @@ async function sendViaGmailApi(params: {
 
 // Main service function
 
+interface SmtpAccountRow {
+  id: string;
+  host: string;
+  port: number;
+  username: string;
+  password_encrypted: string;
+  from_name: string | null;
+  secure: boolean;
+}
+
 export async function sendEmailService(input: SendEmailInput) {
-  const supabase = supabaseAdmin;
 
   try {
     // Get SMTP config and validate ownership
-    let smtp: any = null;
+    let smtp: SmtpAccountRow | null = null;
 
     if (input.smtpId) {
       // Specific SMTP requested
-      const { data } = await supabase
-        .from("smtp_accounts")
-        .select("*")
-        .eq("id", input.smtpId)
-        .eq("user_id", input.userId)
-        .eq("is_active", true)
-        .single();
-
-      smtp = data;
+      smtp = await queryOne<SmtpAccountRow>(
+        `select id, host, port, username, password_encrypted, from_name, secure
+         from public.smtp_accounts
+         where id = $1 and user_id = $2 and is_active = true`,
+        [input.smtpId, input.userId],
+      );
 
       if (!smtp) {
         return { success: false, error: "SMTP account not found or inactive" };
       }
     } else {
       // Fallback to default SMTP
-      const { data } = await supabase
-        .from("smtp_accounts")
-        .select("*")
-        .eq("user_id", input.userId)
-        .eq("is_default", true)
-        .eq("is_active", true)
-        .maybeSingle();
-
-      smtp = data;
+      smtp = await queryOne<SmtpAccountRow>(
+        `select id, host, port, username, password_encrypted, from_name, secure
+         from public.smtp_accounts
+         where user_id = $1 and is_default = true and is_active = true
+         limit 1`,
+        [input.userId],
+      );
 
       if (!smtp) {
         return {
@@ -267,12 +271,11 @@ export async function sendEmailService(input: SendEmailInput) {
     let template: { subject: string; body: string } | null = null;
 
     if (input.templateKey) {
-      const { data } = await supabase
-        .from("templates")
-        .select("subject, body")
-        .eq("slug", input.templateKey)
-        .eq("user_id", input.userId)
-        .single();
+      const data = await queryOne<{ subject: string; body: string }>(
+        `select subject, body from public.templates
+         where slug = $1 and user_id = $2`,
+        [input.templateKey, input.userId],
+      );
 
       if (!data) {
         return { success: false, error: "Template not found" };
@@ -280,12 +283,11 @@ export async function sendEmailService(input: SendEmailInput) {
 
       template = data;
     } else if (input.templateId) {
-      const { data } = await supabase
-        .from("templates")
-        .select("subject, body")
-        .eq("id", input.templateId)
-        .eq("user_id", input.userId)
-        .single();
+      const data = await queryOne<{ subject: string; body: string }>(
+        `select subject, body from public.templates
+         where id = $1 and user_id = $2`,
+        [input.templateId, input.userId],
+      );
 
       if (!data) {
         return { success: false, error: "Template not found" };
@@ -309,16 +311,15 @@ export async function sendEmailService(input: SendEmailInput) {
     // Atomic daily usage check + increment
     const plan = PLAN_CONFIG[input.plan];
 
-    const { data: allowed, error: usageError } = await supabase.rpc(
-      "increment_daily_usage_if_allowed",
-      {
-        p_user_id: input.userId,
-        p_daily_limit: plan.dailyLimit,
-      },
-    );
-
-    if (usageError) {
-      console.error("[USAGE RPC ERROR]", usageError);
+    let allowed: boolean;
+    try {
+      const usageRow = await queryOne<{ allowed: boolean }>(
+        `select public.increment_daily_usage_if_allowed($1, $2) as allowed`,
+        [input.userId, plan.dailyLimit],
+      );
+      allowed = usageRow?.allowed ?? false;
+    } catch (usageError) {
+      console.error("[USAGE CHECK ERROR]", usageError);
       return { success: false, error: "Usage check failed" };
     }
 
@@ -391,18 +392,22 @@ export async function sendEmailService(input: SendEmailInput) {
       now.getTime() + retentionDays * 24 * 60 * 60 * 1000,
     );
 
-    await supabase.from("emails_log").insert({
-      user_id: input.userId,
-      smtp_id: smtp.id,
-      to_email: Array.isArray(input.to) ? input.to.join(",") : input.to,
-      subject: finalSubject,
-      html: safeHtml ?? null,
-      html_size: finalHtml ? finalHtml.length : 0,
-      status: "sent",
-      error: null,
-      message_id: result.messageId,
-      retention_expires_at: retentionExpiresAt.toISOString(),
-    });
+    await query(
+      `insert into public.emails_log
+         (user_id, smtp_id, to_email, subject, html, html_size, status,
+          error, message_id, retention_expires_at)
+       values ($1, $2, $3, $4, $5, $6, 'sent', null, $7, $8)`,
+      [
+        input.userId,
+        smtp.id,
+        Array.isArray(input.to) ? input.to.join(",") : input.to,
+        finalSubject,
+        safeHtml ?? null,
+        finalHtml ? finalHtml.length : 0,
+        result.messageId,
+        retentionExpiresAt.toISOString(),
+      ],
+    );
 
     return {
       success: true,

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth/session";
 import { getLogs } from "@/features/logs/lib/get-logs";
 import { LogsHeader } from "@/features/logs/components/LogsHeader";
 import { LogsView } from "@/features/logs/components/LogsView";
@@ -11,11 +11,7 @@ export default async function LogsPage({
 }: {
   searchParams?: Promise<{ page?: string; status?: string }>;
 }) {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) redirect("/login");
 

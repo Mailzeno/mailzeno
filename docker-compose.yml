@@ -11,8 +11,6 @@ services:
       args:
         # NEXT_PUBLIC_* are baked into the client bundle at build time.
         NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://mailzeno.dev}
-        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
-        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
         NEXT_PUBLIC_FORMS_SDK_CDN_URL: ${NEXT_PUBLIC_FORMS_SDK_CDN_URL:-}
     image: mailzeno-web
     restart: unless-stopped
@@ -20,6 +18,10 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
+      DATABASE_URL: postgresql://mailzeno:${POSTGRES_PASSWORD}@db:5432/mailzeno
+    depends_on:
+      db:
+        condition: service_healthy
     expose:
       - "3000"
     healthcheck:
@@ -28,6 +30,24 @@ services:
       timeout: 5s
       retries: 3
       start_period: 40s
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: mailzeno
+      POSTGRES_USER: mailzeno
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    expose:
+      - "5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mailzeno -d mailzeno"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
 
   docs:
     build:
@@ -65,3 +85,4 @@ services:
 volumes:
   caddy_data:
   caddy_config:
+  pgdata:

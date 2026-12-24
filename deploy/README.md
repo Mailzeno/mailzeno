@@ -1,7 +1,9 @@
 # Self-hosting MailZeno with Docker
 
-This runs the web app (`mailzeno.dev`), the docs (`docs.mailzeno.dev`) and a
-Caddy reverse proxy (automatic HTTPS) in Docker on a single Linux server.
+This runs the web app (`mailzeno.dev`), the docs (`docs.mailzeno.dev`), a
+PostgreSQL database and a Caddy reverse proxy (automatic HTTPS) in Docker on
+a single Linux server. Authentication runs in-process against the bundled
+database, so the stack is fully self-contained.
 Recommended server size: 2+ CPU cores and 4+ GB RAM (ARM or x86 both work).
 
 ## 1. Prepare the server
@@ -52,7 +54,35 @@ Important: `NEXT_PUBLIC_*` values are baked into the client bundle during the
 Docker build, so changing them later requires a rebuild
 (`docker compose up -d --build`), not just a restart.
 
-## 5. Start
+Set `POSTGRES_PASSWORD` (used by the bundled PostgreSQL service) and
+`BETTER_AUTH_SECRET` (a long random string, e.g. `openssl rand -base64 32`)
+in `.env.production`. The web service receives its `DATABASE_URL` from
+`docker-compose.yml`. To enable Google or GitHub sign-in, also set the
+corresponding OAuth client credentials and register the redirect URI
+`https://mailzeno.dev/api/auth/callback/google` (or `.../github`) with the
+provider. Password reset emails are sent through the optional `SYSTEM_SMTP_*`
+mailer settings.
+
+## 5. Initialize the database
+
+On first install, create the authentication tables and apply the
+application schema before starting the web service:
+
+```bash
+docker compose up -d db
+# Authentication tables (Better Auth schema)
+docker compose run --rm \
+  -e DATABASE_URL=postgresql://mailzeno:$POSTGRES_PASSWORD@db:5432/mailzeno \
+  web npx @better-auth/cli migrate --yes
+# Application schema
+docker compose exec -T db psql -U mailzeno -d mailzeno \
+  < apps/web/migrations/0001_init.sql
+```
+
+(`$POSTGRES_PASSWORD` refers to the value from `.env.production` — export it
+in your shell first, or substitute it directly.)
+
+## 6. Start
 
 ```bash
 docker compose up -d --build
@@ -64,7 +94,7 @@ The first build takes a few minutes. The web container is not exposed
 publicly; check it from inside with
 `docker compose exec web wget -qO- http://127.0.0.1:3000/ | head`.
 
-## 6. Point the domain (Cloudflare DNS)
+## 7. Point the domain (Cloudflare DNS)
 
 In Cloudflare DNS for `mailzeno.dev`, set A records to the server public IP:
 
@@ -89,7 +119,7 @@ host.
 Also update anything that hardcodes the old host: Google OAuth redirect URIs
 already use `https://mailzeno.dev/...`, so they keep working unchanged.
 
-## 7. Daily cleanup job
+## 8. Daily cleanup job
 
 The app exposes `/api/internal/cleanup`, which should be called daily at
 03:00 UTC. Schedule it with a host crontab on the server:
@@ -100,7 +130,7 @@ crontab -e
 0 3 * * * curl -fsS -H "Authorization: Bearer YOUR_CRON_SECRET" https://mailzeno.dev/api/internal/cleanup
 ```
 
-## 8. Updating
+## 9. Updating
 
 ```bash
 cd ~/mailzeno
@@ -136,10 +166,12 @@ jobs:
             docker image prune -f
 ```
 
-## 9. Backups
+## 10. Backups
 
-- App data lives in Supabase, not on the server — keep Supabase backups
-  enabled.
+- App data lives in the bundled PostgreSQL service (`pgdata` Docker
+  volume). Schedule regular logical backups, for example:
+  `docker compose exec -T db pg_dump -U mailzeno mailzeno > backup.sql`,
+  and store them off-server.
 - Back up `.env.production` somewhere safe (password manager); it is the only
   irreplaceable file on the server.
 - Caddy certificates live in the `caddy_data` Docker volume; they can be

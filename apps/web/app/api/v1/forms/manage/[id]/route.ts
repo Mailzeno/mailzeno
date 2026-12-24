@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth/session";
+import { queryOne } from "@/lib/db/pool";
 import { normalizeFormSchema } from "@/lib/forms/normalize-schema";
 import { parseFormSettings } from "@/lib/services/forms.service";
 
@@ -9,28 +10,24 @@ function toTrimmedString(value: unknown) {
 
 export async function GET(
   _req: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const { id } = await params;
-    const supabase = await createClient();
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getSessionUser();
 
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { data: form, error } = await supabase
-      .from("forms")
-      .select("id, name, slug, schema, settings, is_active, created_at")
-      .eq("id", id)
-      .eq("user_id", user.id)
-      .single();
+    const form = await queryOne(
+      `select id, name, slug, schema, settings, is_active, created_at
+       from public.forms
+       where id = $1 and user_id = $2`,
+      [id, user.id],
+    );
 
-    if (error || !form) {
+    if (!form) {
       return NextResponse.json({ error: "Form not found" }, { status: 404 });
     }
 
@@ -38,22 +35,18 @@ export async function GET(
   } catch {
     return NextResponse.json(
       { error: "Failed to fetch form" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
 
 export async function PATCH(
   req: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const { id } = await params;
-    const supabase = await createClient();
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getSessionUser();
 
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -72,7 +65,7 @@ export async function PATCH(
     }
 
     const normalizedSchema = normalizeFormSchema(
-      body?.fields ?? body?.schema ?? []
+      body?.fields ?? body?.schema ?? [],
     );
 
     const rawSettings = body?.settings ?? {};
@@ -83,14 +76,13 @@ export async function PATCH(
     const notifyEmail = toTrimmedString(rawSettings?.notify_email);
     const schemaMode = rawSettings?.schema_mode === "strict" ? "strict" : "flexible";
 
-    const { data: existingForm, error: existingError } = await supabase
-      .from("forms")
-      .select("settings")
-      .eq("id", id)
-      .eq("user_id", user.id)
-      .single();
+    const existingForm = await queryOne<{ settings: unknown }>(
+      `select settings from public.forms
+       where id = $1 and user_id = $2`,
+      [id, user.id],
+    );
 
-    if (existingError || !existingForm) {
+    if (!existingForm) {
       return NextResponse.json({ error: "Form not found" }, { status: 404 });
     }
 
@@ -116,19 +108,22 @@ export async function PATCH(
         : { notify_email: null }),
     };
 
-    const { data: updatedForm, error: updateError } = await supabase
-      .from("forms")
-      .update({
-        name: nextName,
-        schema: normalizedSchema,
-        settings: nextSettings,
-      })
-      .eq("id", id)
-      .eq("user_id", user.id)
-      .select("id, name, slug, schema, settings")
-      .single();
+    const updatedForm = await queryOne(
+      `update public.forms
+       set name = $1, schema = $2::jsonb, settings = $3::jsonb,
+           updated_at = now()
+       where id = $4 and user_id = $5
+       returning id, name, slug, schema, settings`,
+      [
+        nextName,
+        JSON.stringify(normalizedSchema),
+        JSON.stringify(nextSettings),
+        id,
+        user.id,
+      ],
+    );
 
-    if (updateError || !updatedForm) {
+    if (!updatedForm) {
       return NextResponse.json({ error: "Failed to update form" }, { status: 400 });
     }
 
@@ -136,7 +131,7 @@ export async function PATCH(
   } catch {
     return NextResponse.json(
       { error: "Failed to update form" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
