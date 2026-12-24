@@ -3,9 +3,8 @@ import { headers } from "next/headers";
 import { PublicForm } from "@/components/forms/public-form";
 
 async function getBaseUrl() {
-  const envUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL;
-  if (envUrl) return envUrl.replace(/\/$/, "");
-
+  // Fetch from this deployment's own host; NEXT_PUBLIC_APP_URL may still
+  // point at a previous deployment during a hosting migration.
   const requestHeaders = await headers();
   const host = requestHeaders.get("x-forwarded-host") || requestHeaders.get("host");
   const proto = requestHeaders.get("x-forwarded-proto") || "https";

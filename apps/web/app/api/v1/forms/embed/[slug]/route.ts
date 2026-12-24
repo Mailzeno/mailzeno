@@ -1,11 +1,9 @@
 import { getFormBySlug } from "@/lib/services/forms.service";
 
 function getAppUrl(req: Request) {
-  const fromEnv = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL;
-  if (fromEnv) {
-    return fromEnv.replace(/\/$/, "");
-  }
-
+  // Serve SDK/embed URLs from the host handling this request so they keep
+  // working across hosting migrations; NEXT_PUBLIC_APP_URL may still point
+  // at a previous deployment host.
   const url = new URL(req.url);
   return `${url.protocol}//${url.host}`;
 }

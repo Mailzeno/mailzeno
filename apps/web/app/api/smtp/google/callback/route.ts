@@ -28,22 +28,10 @@ type GoogleUserInfo = {
 };
 
 function getAppUrl(req: NextRequest): string {
-  const requestOrigin = `${req.nextUrl.protocol}//${req.nextUrl.host}`;
-  const fromEnv = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL;
-  if (fromEnv) {
-    const trimmed = fromEnv.trim().replace(/\/$/, "");
-    if (/^https?:\/\//i.test(trimmed)) {
-      return trimmed;
-    }
-
-    if (/^localhost(?::\d+)?$/i.test(trimmed)) {
-      return `http://${trimmed}`;
-    }
-
-    return `https://${trimmed}`;
-  }
-
-  return requestOrigin;
+  // The OAuth callback must land on the host that set the state cookie,
+  // so always use the request origin. NEXT_PUBLIC_APP_URL may still point
+  // at a previous deployment host during a hosting migration.
+  return `${req.nextUrl.protocol}//${req.nextUrl.host}`;
 }
 
 function cleanupOAuthCookie() {
