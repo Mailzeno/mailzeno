@@ -22,11 +22,19 @@ type TemplateContent =
       templateId?: never
     }
 
+export interface EmailAttachment {
+  filename: string
+  /** Base64-encoded file content */
+  content: string
+  contentType?: string
+}
+
 export type SendEmailOptions = {
   smtpId: string
   from: string
   to: string | string[]
   subject: string
+  attachments?: EmailAttachment[]
 } & (RawContent | TemplateContent)
 
 

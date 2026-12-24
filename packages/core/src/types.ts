@@ -41,11 +41,19 @@ type ReactContent = {
 /**
  * Strict email options
  */
+export interface EmailAttachment {
+  filename: string
+  /** Base64-encoded file content */
+  content: string
+  contentType?: string
+}
+
 export type SendEmailOptions = {
   from: string
   to: string | string[]
   subject: string
   variables?: Record<string, string | number | boolean>
+  attachments?: EmailAttachment[]
 } & (RawContent | ReactContent)
 
 /**

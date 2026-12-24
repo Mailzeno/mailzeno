@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { smtpId, to, subject, html, text } = body;
+    const { smtpId, to, subject, html, text, attachments } = body;
 
     if (!smtpId || !to || !subject) {
       return NextResponse.json(
@@ -105,6 +105,7 @@ export async function POST(req: NextRequest) {
       subject,
       html,
       text,
+      attachments,
       plan,
     });
 

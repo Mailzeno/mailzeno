@@ -15,6 +15,51 @@ interface SendEmailInput {
   templateId?: string;
   templateKey?: string;
   variables?: Record<string, string>;
+  attachments?: EmailAttachment[];
+}
+
+export interface EmailAttachment {
+  filename: string;
+  /** Base64-encoded file content */
+  content: string;
+  contentType?: string;
+}
+
+export const MAX_ATTACHMENTS = 5;
+export const MAX_ATTACHMENT_TOTAL_BYTES = 3 * 1024 * 1024;
+
+const BLOCKED_EXTENSIONS = new Set([
+  "exe", "bat", "cmd", "sh", "js", "mjs", "jar", "msi", "scr", "vbs",
+  "ps1", "com", "pif", "hta", "cpl", "reg", "wsf", "wsh", "gadget",
+]);
+
+export function validateAttachments(
+  attachments?: EmailAttachment[],
+): string | null {
+  if (!attachments) return null;
+  if (!Array.isArray(attachments)) return "attachments must be an array";
+  if (attachments.length > MAX_ATTACHMENTS)
+    return `Maximum ${MAX_ATTACHMENTS} attachments allowed`;
+  let total = 0;
+  for (const a of attachments) {
+    if (!a?.filename || typeof a.filename !== "string")
+      return "Each attachment needs a filename";
+    if (!a.content || typeof a.content !== "string")
+      return `Attachment ${a.filename} is missing base64 content`;
+    const ext = a.filename.split(".").pop()?.toLowerCase() ?? "";
+    if (BLOCKED_EXTENSIONS.has(ext))
+      return `File type .${ext} is not allowed as an attachment`;
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(a.content.replace(/\s/g, "")))
+      return `Attachment ${a.filename} content is not valid base64`;
+    total += Math.floor((a.content.length * 3) / 4);
+  }
+  if (total > MAX_ATTACHMENT_TOTAL_BYTES)
+    return `Attachments exceed the ${MAX_ATTACHMENT_TOTAL_BYTES / (1024 * 1024)} MB total limit`;
+  return null;
+}
+
+function safeFilename(name: string): string {
+  return name.replace(/[\\/\r\n"]/g, "_").slice(0, 200) || "attachment";
 }
 
 const MAX_HTML_SIZE = PLAN_CONFIG.pro.maxHtmlSize;
@@ -79,7 +124,42 @@ function buildMimeMessage(params: {
   subject: string;
   html?: string;
   text?: string;
+  attachments?: EmailAttachment[];
 }): string {
+  if (params.attachments?.length) {
+    const boundary = `mailzeno_mixed_${Date.now()}`;
+    const body = buildMimeMessage({ ...params, attachments: undefined });
+    const bodyPart = body.split("\r\n\r\n").slice(1).join("\r\n\r\n");
+    const bodyType = body.match(/Content-Type: ([^\r\n]+)/)?.[1] ??
+      'text/plain; charset="UTF-8"';
+    const toHeader = Array.isArray(params.to) ? params.to.join(", ") : params.to;
+    const parts = [
+      `From: ${params.from}`,
+      `To: ${toHeader}`,
+      `Subject: ${params.subject}`,
+      "MIME-Version: 1.0",
+      `Content-Type: multipart/mixed; boundary="${boundary}"`,
+      "",
+      `--${boundary}`,
+      `Content-Type: ${bodyType}`,
+      "",
+      bodyPart,
+    ];
+    for (const a of params.attachments) {
+      const name = safeFilename(a.filename);
+      const wrapped = a.content.replace(/\s/g, "").replace(/(.{76})/g, "$1\r\n");
+      parts.push(
+        `--${boundary}`,
+        `Content-Type: ${a.contentType || "application/octet-stream"}; name="${name}"`,
+        "Content-Transfer-Encoding: base64",
+        `Content-Disposition: attachment; filename="${name}"`,
+        "",
+        wrapped,
+      );
+    }
+    parts.push(`--${boundary}--`, "");
+    return parts.join("\r\n");
+  }
   const toHeader = Array.isArray(params.to) ? params.to.join(", ") : params.to;
   const headers = [
     `From: ${params.from}`,
@@ -168,6 +248,7 @@ async function sendViaGmailApi(params: {
   subject: string;
   html?: string;
   text?: string;
+  attachments?: EmailAttachment[];
 }): Promise<{
   messageId: string;
   accepted: string[];
@@ -182,6 +263,7 @@ async function sendViaGmailApi(params: {
       subject: params.subject,
       html: params.html,
       text: params.text,
+      attachments: params.attachments,
     }),
   );
 
@@ -258,6 +340,11 @@ export async function sendEmailService(input: SendEmailInput) {
     }
 
     validateRecipients(input.to);
+
+    const attachmentError = validateAttachments(input.attachments);
+    if (attachmentError) {
+      return { success: false, error: attachmentError };
+    }
 
     // Template processing
 
@@ -356,6 +443,7 @@ export async function sendEmailService(input: SendEmailInput) {
         subject: finalSubject,
         html: finalHtml,
         text: input.text,
+        attachments: input.attachments,
       });
     } else {
       const smtpConfig: SMTPConfig = {
@@ -374,7 +462,9 @@ export async function sendEmailService(input: SendEmailInput) {
         subject: finalSubject,
         html: finalHtml,
         text: input.text,
-      });
+        // attachments ships in @mailzeno/core 0.4.0; cast until it is published
+        attachments: input.attachments,
+      } as Parameters<typeof sendEmail>[1]);
     }
 
     // Log the email with retention policy

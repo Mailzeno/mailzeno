@@ -42,6 +42,11 @@ export async function sendEmail(
         subject: subject,
         html: renderedHtml || undefined,
         text: renderedText || undefined,
+        attachments: options.attachments?.map((a) => ({
+          filename: a.filename,
+          content: Buffer.from(a.content, "base64"),
+          contentType: a.contentType,
+        })),
       }),
     );
 

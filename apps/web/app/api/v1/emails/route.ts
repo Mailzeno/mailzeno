@@ -101,6 +101,7 @@ export async function POST(req: NextRequest) {
       templateId,
       templateKey,
       variables,
+      attachments,
     } = body;
 
     if (!from || !to) {
@@ -133,6 +134,7 @@ export async function POST(req: NextRequest) {
       templateId,
       templateKey,
       variables,
+      attachments,
       plan,
     });
 

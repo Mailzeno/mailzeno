@@ -121,10 +121,37 @@ Sends a transactional email through your configured SMTP server.
       <td>No</td>
       <td>Dynamic variables for template or raw content interpolation</td>
     </tr>
+    <tr>
+      <td><code>attachments</code></td>
+      <td>array</td>
+      <td>No</td>
+      <td>Files to attach: each item has <code>filename</code>, base64 <code>content</code> and optional <code>contentType</code>. Maximum 5 files, 3 MB total. Executable file types are blocked.</td>
+    </tr>
   </tbody>
 </table>
 
 *Provide either `html` + `subject`, or a `templateId` / `templateKey`.*
+
+### Attachments
+
+Add an `attachments` array to send files or photos with the email. `content` is the file encoded as base64:
+
+<CodeBlock language="json" title="With attachment">
+{`{
+  "smtpId": "your_smtp_id",
+  "from": "you@example.com",
+  "to": "recipient@example.com",
+  "subject": "Your invoice",
+  "html": "<p>Invoice attached.</p>",
+  "attachments": [
+    {
+      "filename": "invoice.pdf",
+      "content": "JVBERi0xLjQK...",
+      "contentType": "application/pdf"
+    }
+  ]
+}`}
+</CodeBlock>
 
 ### Example request
 
