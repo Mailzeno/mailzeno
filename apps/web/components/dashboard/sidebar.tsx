@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { navItems } from "@/lib/navitems";
@@ -19,6 +19,29 @@ export function Sidebar({
   onClose?: () => void;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+
+  // Start navigation before closing the mobile drawer. Closing first
+  // unmounts the clicked link and can cancel the pending navigation on
+  // slower connections, leaving the user on the current page.
+  const handleNavigate = (
+    event: React.MouseEvent<HTMLAnchorElement>,
+    href: string,
+  ) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+    event.preventDefault();
+    router.push(href);
+    onClose?.();
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -41,7 +64,7 @@ export function Sidebar({
         <Link
           key={item.name}
           href={item.href}
-          onClick={onClose}
+          onClick={(event) => handleNavigate(event, item.href)}
           className={clsx(
             "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all min-w-0",
             isActive
