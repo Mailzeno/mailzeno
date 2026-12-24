@@ -1,16 +1,4 @@
-import { query, queryOne } from "@/lib/db/pool";
-
-export interface FormRow {
-  id: string;
-  user_id: string;
-  name: string;
-  slug: string;
-  schema: unknown;
-  settings: unknown;
-  is_active: boolean;
-}
-
-const FORM_COLUMNS = "id, user_id, name, slug, schema, settings, is_active";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 
 type FormSettings = Record<string, unknown>;
 export type FormSchemaMode = "strict" | "flexible";
@@ -104,12 +92,13 @@ export function formatSubmissionForEmail(data: unknown) {
 }
 
 export async function getFormBySlug(slug: string) {
-  const data = await queryOne<FormRow>(
-    `select ${FORM_COLUMNS} from public.forms where slug = $1`,
-    [slug],
-  );
+  const { data, error } = await supabaseAdmin
+    .from("forms")
+    .select("id, user_id, name, slug, schema, settings, is_active")
+    .eq("slug", slug)
+    .single();
 
-  if (!data || data.is_active === false) {
+  if (error || !data || data.is_active === false) {
     return null;
   }
 
@@ -120,14 +109,15 @@ export async function getFormByPublicApiKey(publicApiKey: string) {
   const key = publicApiKey.trim();
   if (!key) return null;
 
-  const data = await queryOne<FormRow>(
-    `select ${FORM_COLUMNS} from public.forms
-     where is_active = true and settings->>'public_api_key' = $1
-     limit 1`,
-    [key],
-  );
+  const { data, error } = await supabaseAdmin
+    .from("forms")
+    .select("id, user_id, name, slug, schema, settings, is_active")
+    .eq("is_active", true)
+    .contains("settings", { public_api_key: key })
+    .limit(1)
+    .maybeSingle();
 
-  if (!data) {
+  if (error || !data) {
     return null;
   }
 
@@ -138,14 +128,15 @@ export async function getFormByShortCode(shortCode: string) {
   const code = shortCode.trim();
   if (!code) return null;
 
-  const data = await queryOne<FormRow>(
-    `select ${FORM_COLUMNS} from public.forms
-     where is_active = true and settings->>'short_code' = $1
-     limit 1`,
-    [code],
-  );
+  const { data, error } = await supabaseAdmin
+    .from("forms")
+    .select("id, user_id, name, slug, schema, settings, is_active")
+    .eq("is_active", true)
+    .contains("settings", { short_code: code })
+    .limit(1)
+    .maybeSingle();
 
-  if (!data) {
+  if (error || !data) {
     return null;
   }
 
@@ -153,12 +144,13 @@ export async function getFormByShortCode(shortCode: string) {
 }
 
 export async function getFormById(id: string) {
-  const data = await queryOne<FormRow>(
-    `select ${FORM_COLUMNS} from public.forms where id = $1`,
-    [id],
-  );
+  const { data, error } = await supabaseAdmin
+    .from("forms")
+    .select("id, user_id, name, slug, schema, settings, is_active")
+    .eq("id", id)
+    .single();
 
-  if (!data || data.is_active === false) {
+  if (error || !data || data.is_active === false) {
     return null;
   }
 
@@ -176,13 +168,14 @@ export async function createSubmission({
   ip: string | null;
   userAgent: string | null;
 }) {
-  try {
-    await query(
-      `insert into public.form_submissions (form_id, data, ip, user_agent)
-       values ($1, $2::jsonb, $3, $4)`,
-      [formId, JSON.stringify(data ?? {}), ip, userAgent],
-    );
-  } catch {
+  const { error } = await supabaseAdmin.from("form_submissions").insert({
+    form_id: formId,
+    data,
+    ip,
+    user_agent: userAgent,
+  });
+
+  if (error) {
     throw new Error("DB_INSERT_FAILED");
   }
 

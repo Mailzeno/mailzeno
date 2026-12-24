@@ -7,7 +7,7 @@ import { validateForm } from "@/lib/validators/forms.validator";
 import { normalizeFormSchema } from "@/lib/forms/normalize-schema";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { sendEmailService } from "@/lib/services/email.service";
-import { queryOne } from "@/lib/db/pool";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_FIELD_VALUE_LENGTH = 5000;
@@ -262,10 +262,11 @@ export async function POST(
     const userAgent = req.headers.get("user-agent") || "unknown";
 
     // Get user plan (required for rate limiting + email service)
-    const profile = await queryOne<{ plan: string }>(
-      `select plan from public.profiles where id = $1`,
-      [form.user_id],
-    );
+    const { data: profile } = await supabaseAdmin
+      .from("profiles")
+      .select("plan")
+      .eq("id", form.user_id)
+      .single();
 
     const plan = profile?.plan === "pro" ? "pro" : "free";
 

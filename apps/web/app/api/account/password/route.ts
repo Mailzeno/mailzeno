@@ -1,26 +1,40 @@
-import { getSessionUser } from "@/lib/auth/session";
-import { changePassword } from "@/lib/auth/server-api";
+import { createClient } from "@/lib/supabase/server"
 
 export async function POST(req: Request) {
-  const user = await getSessionUser();
+  const supabase = await createClient()
 
-  if (!user) {
-    return new Response("Unauthorized", { status: 401 });
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser()
+
+  if (error || !user) {
+    return new Response("Unauthorized", { status: 401 })
   }
 
-  const { currentPassword, newPassword } = await req.json();
+  const { currentPassword, newPassword } = await req.json()
 
-  if (!currentPassword || !newPassword || newPassword.length < 6) {
-    return new Response("Invalid password", { status: 400 });
+  if (!newPassword || newPassword.length < 6) {
+    return new Response("Invalid password", { status: 400 })
   }
 
-  // The authentication service verifies the current password before
-  // applying the change and revokes other sessions.
-  const { error } = await changePassword(currentPassword, newPassword);
+  // Re-authenticate user before password change
+  const { error: signInError } = await supabase.auth.signInWithPassword({
+    email: user.email!,
+    password: currentPassword,
+  })
 
-  if (error) {
-    return new Response("Current password incorrect", { status: 400 });
+  if (signInError) {
+    return new Response("Current password incorrect", { status: 400 })
   }
 
-  return Response.json({ success: true });
+  const { error: updateError } = await supabase.auth.updateUser({
+    password: newPassword,
+  })
+
+  if (updateError) {
+    return new Response("Failed to update password", { status: 400 })
+  }
+
+  return Response.json({ success: true })
 }

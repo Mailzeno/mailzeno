@@ -196,14 +196,13 @@ export default function PrivacyPolicyPage() {
                   </li>
                   <li>
                     <strong className="text-foreground">
-                      Database &amp; Authentication Infrastructure:
+                      Database &amp; Authentication Infrastructure (Supabase):
                     </strong>{" "}
                     Connected Google account email addresses and encrypted
                     Google OAuth tokens (encrypted at rest before storage) are
-                    stored in our managed PostgreSQL database solely to
-                    authenticate your SMTP connection and process
-                    email-sending requests you initiate. Our infrastructure
-                    providers act strictly as processors and are
+                    stored in Supabase solely to authenticate your SMTP
+                    connection and process email-sending requests you initiate.
+                    Supabase acts strictly as an infrastructure processor and is
                     prohibited from using Google user data for any independent
                     purpose.
                   </li>

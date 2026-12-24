@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth/session";
-import { query, queryOne } from "@/lib/db/pool";
+import { createClient } from "@/lib/supabase/server";
 import crypto from "crypto";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/* Utils */
+/* Utils  */
 
 function generateApiKey() {
   const random = crypto.randomBytes(24).toString("hex");
@@ -17,46 +16,41 @@ function hashApiKey(rawKey: string) {
   return crypto.createHash("sha256").update(rawKey).digest("hex");
 }
 
-interface ApiKeyRow {
-  id: string;
-  prefix: string;
-  is_active: boolean;
-  created_at: string;
-  last_used_at: string | null;
-}
-
 /* GET Active Key */
 
 export async function GET() {
-  const user = await getSessionUser();
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  try {
-    const data = await queryOne<ApiKeyRow>(
-      `select id, prefix, is_active, created_at, last_used_at
-       from public.api_keys
-       where user_id = $1 and is_active = true
-       order by created_at desc
-       limit 1`,
-      [user.id],
-    );
+  const { data, error } = await supabase
+    .from("api_keys")
+    .select("id, prefix, is_active, created_at, last_used_at")
+    .eq("user_id", user.id)
+    .eq("is_active", true)
+    .maybeSingle();
 
-    return NextResponse.json({ data: data ?? null });
-  } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to fetch API key" },
-      { status: 500 },
-    );
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  return NextResponse.json({ data: data ?? null });
 }
 
 // Create or Rotate api Key
 
 export async function POST() {
-  const user = await getSessionUser();
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -66,28 +60,34 @@ export async function POST() {
   const keyHash = hashApiKey(rawKey);
   const prefix = rawKey.slice(0, 14);
 
-  try {
-    // Deactivate existing active key, then insert the new one.
-    await query(
-      `update public.api_keys
-       set is_active = false, updated_at = now()
-       where user_id = $1`,
-      [user.id],
-    );
+  // Deactivate existing active key
 
-    await query(
-      `insert into public.api_keys (user_id, key_hash, prefix, is_active)
-       values ($1, $2, $3, true)`,
-      [user.id, keyHash, prefix],
-    );
-  } catch (err) {
+  const { error: deactivateError } = await supabase
+    .from("api_keys")
+    .update({ is_active: false })
+    .eq("user_id", user.id)
+
+
+  if (deactivateError) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to create API key" },
+      { error: deactivateError.message },
       { status: 500 },
     );
   }
 
+  // Insert new key
+  const { error: insertError } = await supabase.from("api_keys").insert({
+    user_id: user.id,
+    key_hash: keyHash,
+    prefix,
+    is_active: true,
+  });
+
+  if (insertError) {
+    return NextResponse.json({ error: insertError.message }, { status: 500 });
+  }
+
   return NextResponse.json({
-    apiKey: rawKey,
+    apiKey: rawKey, 
   });
 }

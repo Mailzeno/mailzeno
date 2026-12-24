@@ -1,30 +1,42 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth/session";
-import { query } from "@/lib/db/pool";
+import { createClient } from "@/lib/supabase/server";
 
 export async function GET() {
   try {
-    const user = await getSessionUser();
+    const supabase = await createClient();
 
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401 }
+      );
     }
 
-    const logs = await query(
-      `select id, to_email, subject, status, created_at
-       from public.emails_log
-       where user_id = $1
-       order by created_at desc
-       limit 50`,
-      [user.id],
-    );
+    const { data, error } = await supabase
+      .from("emails_log")
+      .select("id, to_email, subject, status, created_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(50);
 
-    return NextResponse.json({ logs });
+    if (error) {
+      return NextResponse.json(
+        { error: "Failed to fetch logs" },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({ logs: data });
   } catch (err) {
     console.error(err);
     return NextResponse.json(
       { error: "Internal server error" },
-      { status: 500 },
+      { status: 500 }
     );
   }
 }

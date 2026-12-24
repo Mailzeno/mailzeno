@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth/session";
-import { query } from "@/lib/db/pool";
+import { createClient } from "@/lib/supabase/server";
 
 function clampLimit(value: string | null) {
   const parsed = Number(value);
@@ -30,24 +29,13 @@ function resolveRangeStart(range: string | null) {
   return null;
 }
 
-interface FormSummary {
-  id: string;
-  name: string;
-  slug: string;
-}
-
-interface SubmissionRow {
-  id: string;
-  form_id: string;
-  data: unknown;
-  ip: string | null;
-  user_agent: string | null;
-  created_at: string;
-}
-
 export async function GET(req: Request) {
   try {
-    const user = await getSessionUser();
+    const supabase = await createClient();
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
 
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -59,36 +47,49 @@ export async function GET(req: Request) {
     const limit = clampLimit(url.searchParams.get("limit"));
     const rangeStartIso = resolveRangeStart(rangeParam);
 
-    // Only the session user's forms are visible; submissions are then
-    // scoped to those form ids.
-    const formList = await query<FormSummary>(
-      `select id, name, slug
-       from public.forms
-       where user_id = $1
-         ${formIdParam ? "and id = $2" : ""}
-       order by created_at desc`,
-      formIdParam ? [user.id, formIdParam] : [user.id],
-    );
+    let formsQuery = supabase
+      .from("forms")
+      .select("id, name, slug")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false });
 
+    if (formIdParam) {
+      formsQuery = formsQuery.eq("id", formIdParam);
+    }
+
+    const { data: forms, error: formsError } = await formsQuery;
+
+    if (formsError) {
+      return NextResponse.json({ error: formsError.message }, { status: 400 });
+    }
+
+    const formList = forms ?? [];
     const formIds = formList.map((form) => form.id).filter(Boolean);
 
     if (formIds.length === 0) {
       return NextResponse.json({ submissions: [], forms: formList });
     }
 
-    const submissions = await query<SubmissionRow>(
-      `select id, form_id, data, ip, user_agent, created_at
-       from public.form_submissions
-       where form_id = any($1::uuid[])
-         ${rangeStartIso ? "and created_at >= $3" : ""}
-       order by created_at desc
-       limit $2`,
-      rangeStartIso ? [formIds, limit, rangeStartIso] : [formIds, limit],
-    );
+    let submissionsQuery = supabase
+      .from("form_submissions")
+      .select("id, form_id, data, ip, user_agent, created_at")
+      .in("form_id", formIds)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+
+    if (rangeStartIso) {
+      submissionsQuery = submissionsQuery.gte("created_at", rangeStartIso);
+    }
+
+    const { data: submissions, error: submissionsError } = await submissionsQuery;
+
+    if (submissionsError) {
+      return NextResponse.json({ error: submissionsError.message }, { status: 400 });
+    }
 
     const formsById = new Map(formList.map((form) => [form.id, form]));
 
-    const normalizedSubmissions = submissions.map((submission) => {
+    const normalizedSubmissions = (submissions ?? []).map((submission) => {
       const form = formsById.get(submission.form_id);
 
       return {
@@ -113,7 +114,7 @@ export async function GET(req: Request) {
   } catch {
     return NextResponse.json(
       { error: "Failed to fetch submissions" },
-      { status: 500 },
+      { status: 500 }
     );
   }
 }

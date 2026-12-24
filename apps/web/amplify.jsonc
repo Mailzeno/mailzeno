@@ -5,10 +5,7 @@
   // deployments apply it consistently.
   "deploy": {
     "install": "npm ci",
-    // Pinned: adapter 1.1.1 emits prerender-artifact routing rules the
-    // hosting edge refuses, which fails the deploy step. 1.1.0 deploys
-    // cleanly; unpin once the adapter fix ships.
-    "build": "npx @aws-amplifygen3/adapter-nextjs@1.1.0",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
     "output_directory": ".amplify"
   },
   "backend": {
