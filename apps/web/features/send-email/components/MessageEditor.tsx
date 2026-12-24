@@ -5,7 +5,7 @@ import { useTheme } from "next-themes";
 import AIGenerateModal from "./AIGenerateModal";
 import Editor from "@monaco-editor/react";
 import RichEditor from "@/components/editor/RichEditor";
-import { AlertCircle, Eye, Sparkles, Wand2, FileCode2, FileText, Layout } from "lucide-react";
+import { AlertCircle, Eye, Sparkles, Wand2, FileCode2, FileText, Layout, Paperclip, X } from "lucide-react";
 
 type Props = {
   body: string;
@@ -17,6 +17,9 @@ type Props = {
   htmlMode: boolean;
   onToggleMode: () => void;
   onChooseTemplate: () => void;
+  attachments: { filename: string; size: number }[];
+  addFiles: (files: FileList | null) => void;
+  removeAttachment: (index: number) => void;
 };
 
 export default function MessageEditor({
@@ -29,7 +32,11 @@ export default function MessageEditor({
   htmlMode,
   onChooseTemplate,
   onToggleMode,
+  attachments,
+  addFiles,
+  removeAttachment,
 }: Props) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { theme } = useTheme();
   const editorRef = useRef<any>(null);
 
@@ -100,6 +107,23 @@ export default function MessageEditor({
         </label>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          {/* Attach files */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            hidden
+            onChange={(e) => {
+              addFiles(e.target.files);
+              e.target.value = "";
+            }}
+          />
+          <ActionButton
+            onClick={() => fileInputRef.current?.click()}
+            icon={<Paperclip size={13} />}
+            label={attachments.length ? `Attach (${attachments.length})` : "Attach"}
+          />
+
           {/* Choose Template */}
           <ActionButton
             onClick={onChooseTemplate}
@@ -192,6 +216,32 @@ export default function MessageEditor({
             showToolbar={true}
             autoFocus={false}
           />
+        </div>
+      )}
+
+      {/* ── Attachments ── */}
+      {attachments.length > 0 && (
+        <div className="px-4 py-2.5 border-t flex flex-wrap gap-2">
+          {attachments.map((a, i) => (
+            <span
+              key={i}
+              className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs"
+            >
+              <Paperclip size={11} />
+              <span className="max-w-40 truncate">{a.filename}</span>
+              <span className="text-muted-foreground">
+                {(a.size / 1024).toFixed(0)} KB
+              </span>
+              <button
+                type="button"
+                onClick={() => removeAttachment(i)}
+                className="text-muted-foreground hover:text-red-600"
+                aria-label={`Remove ${a.filename}`}
+              >
+                <X size={12} />
+              </button>
+            </span>
+          ))}
         </div>
       )}
 

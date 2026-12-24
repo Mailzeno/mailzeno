@@ -33,6 +33,9 @@ export default function SendEmailPage() {
     pageLoading,
     sending,
     handleSend,
+    attachments,
+    addFiles,
+    removeAttachment,
   } = useSendEmail();
 
   const { toast } = useToast();
@@ -160,6 +163,9 @@ export default function SendEmailPage() {
         htmlMode={htmlMode}
         onToggleMode={handleToggleMode}
         onChooseTemplate={() => setTemplateOpen(true)}
+        attachments={attachments}
+        addFiles={addFiles}
+        removeAttachment={removeAttachment}
       />
 
       <div className="flex justify-end pt-4">
