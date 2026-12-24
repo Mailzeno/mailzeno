@@ -46,6 +46,37 @@ export function useSendEmail() {
   });
 
   const [scheduled, setScheduled] = useState("");
+  const [attachments, setAttachments] = useState<
+    { filename: string; content: string; contentType?: string; size: number }[]
+  >([]);
+
+  const addFiles = async (files: FileList | null) => {
+    if (!files) return;
+    const picked = Array.from(files).slice(0, 5 - attachments.length);
+    const encoded = await Promise.all(
+      picked.map(
+        (file) =>
+          new Promise<{ filename: string; content: string; contentType?: string; size: number }>(
+            (resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () =>
+                resolve({
+                  filename: file.name,
+                  content: String(reader.result).split(",")[1] ?? "",
+                  contentType: file.type || undefined,
+                  size: file.size,
+                });
+              reader.onerror = reject;
+              reader.readAsDataURL(file);
+            },
+          ),
+      ),
+    );
+    setAttachments((prev) => [...prev, ...encoded]);
+  };
+
+  const removeAttachment = (index: number) =>
+    setAttachments((prev) => prev.filter((_, i) => i !== index));
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -124,6 +155,11 @@ export function useSendEmail() {
       to: form.to.split(",").map((e) => e.trim()),
       subject: form.subject,
       html: sanitizedBody,
+      attachments: attachments.map(({ filename, content, contentType }) => ({
+        filename,
+        content,
+        contentType,
+      })),
     };
 
     const res = await fetch("/api/send", {
@@ -154,6 +190,7 @@ export function useSendEmail() {
     });
 
     setErrors({});
+    setAttachments([]);
   } catch (error) {
     setApiError(
       error instanceof Error ? error.message : "Failed to send email"
@@ -183,5 +220,8 @@ export function useSendEmail() {
     handleSend,
     scheduled,
     setScheduled,
+    attachments,
+    addFiles,
+    removeAttachment,
   };
 }
