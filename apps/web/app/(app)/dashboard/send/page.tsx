@@ -112,39 +112,11 @@ export default function SendEmailPage() {
         htmlMode={htmlMode}
         onToggleMode={handleToggleMode}
         onChooseTemplate={() => setTemplateOpen(true)}
+        attachments={attachments}
+        addFiles={addFiles}
+        removeAttachment={removeAttachment}
       />
 
-      <div className="space-y-2">
-        <label className="text-sm font-medium">Attachments</label>
-        <input
-          type="file"
-          multiple
-          onChange={(e) => addFiles(e.target.files)}
-          className="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-md file:border file:border-btn-border file:bg-background file:px-3 file:py-1.5 file:text-sm"
-        />
-        <p className="text-xs text-muted-foreground">
-          Up to 5 files, 3 MB total.
-        </p>
-        {attachments.length > 0 && (
-          <ul className="space-y-1">
-            {attachments.map((a, i) => (
-              <li key={i} className="flex items-center gap-2 text-sm">
-                <span className="truncate">{a.filename}</span>
-                <span className="text-muted-foreground">
-                  {(a.size / 1024).toFixed(0)} KB
-                </span>
-                <button
-                  type="button"
-                  onClick={() => removeAttachment(i)}
-                  className="text-red-600 hover:underline"
-                >
-                  Remove
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
 
       <div className="flex justify-end pt-4">
         <button
