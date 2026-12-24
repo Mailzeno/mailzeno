@@ -1,6 +1,7 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { navItems } from "@/lib/navitems";
@@ -18,6 +19,29 @@ export function Sidebar({
   onClose?: () => void;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+
+  // Start navigation before closing the mobile drawer. Closing first
+  // unmounts the clicked link and can cancel the pending navigation on
+  // slower connections, leaving the user on the current page.
+  const handleNavigate = (
+    event: React.MouseEvent<HTMLAnchorElement>,
+    href: string,
+  ) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+    event.preventDefault();
+    router.push(href);
+    onClose?.();
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -37,10 +61,10 @@ export function Sidebar({
         pathname === item.href || pathname.startsWith(item.href + "/");
 
       return (
-        <a
+        <Link
           key={item.name}
           href={item.href}
-          onClick={onClose}
+          onClick={(event) => handleNavigate(event, item.href)}
           className={clsx(
             "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all min-w-0",
             isActive
@@ -58,7 +82,7 @@ export function Sidebar({
 
           <item.icon className="relative z-10 h-4 w-4 shrink-0" />
           <span className="relative z-10 truncate">{item.name}</span>
-        </a>
+        </Link>
       );
     });
 
@@ -121,7 +145,7 @@ function SidebarContent({
 
       {/* Logo Section */}
       <div className="h-16 md:hidden flex items-center px-6 shrink-0">
-        <a
+        <Link
           href="/"
           onClick={onClose}
           className="flex items-center text-lg font-bold"
@@ -130,7 +154,7 @@ function SidebarContent({
           <span className="ml-0.5">
             mailzeno
           </span>
-        </a>
+        </Link>
       </div>
 
       {/* Divider */}
