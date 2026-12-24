@@ -6,10 +6,22 @@ import { getSessionUser } from "@/lib/auth/session";
 export const runtime = "nodejs";
 
 function getAppUrl(req: NextRequest): string {
-  // The OAuth callback must land on the host that set the state cookie,
-  // so always use the request origin. NEXT_PUBLIC_APP_URL may still point
-  // at a previous deployment host during a hosting migration.
-  return `${req.nextUrl.protocol}//${req.nextUrl.host}`;
+  const requestOrigin = `${req.nextUrl.protocol}//${req.nextUrl.host}`;
+  const fromEnv = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL;
+  if (fromEnv) {
+    const trimmed = fromEnv.trim().replace(/\/$/, "");
+    if (/^https?:\/\//i.test(trimmed)) {
+      return trimmed;
+    }
+
+    if (/^localhost(?::\d+)?$/i.test(trimmed)) {
+      return `http://${trimmed}`;
+    }
+
+    return `https://${trimmed}`;
+  }
+
+  return requestOrigin;
 }
 
 export async function GET(req: NextRequest) {
