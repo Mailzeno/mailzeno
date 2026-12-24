@@ -2,9 +2,17 @@ import Groq from "groq-sdk";
 // @ts-ignore
 import sanitizeHtml from "sanitize-html";
 
-const groq = new Groq({
-  apiKey: process.env.GROQ_API_KEY!,
-});
+// Lazily initialized so production builds (which collect page data by
+// evaluating route modules) do not require runtime secrets.
+let groqClient: Groq | null = null;
+
+function getGroqClient(): Groq {
+  if (!process.env.GROQ_API_KEY) {
+    throw new Error("GROQ_API_KEY is not configured.");
+  }
+  groqClient ??= new Groq({ apiKey: process.env.GROQ_API_KEY });
+  return groqClient;
+}
 
 type Mode = "text" | "html";
 type Type = "generate" | "rewrite";
@@ -145,7 +153,7 @@ export async function generateEmailAI({
     throw new Error("GROQ_MODEL is not configured.");
   }
 
-  const response = await groq.chat.completions.create({
+  const response = await getGroqClient().chat.completions.create({
     model,
     messages: [
       { role: "system", content: systemPrompt },
