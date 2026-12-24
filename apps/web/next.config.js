@@ -54,19 +54,6 @@ const nextConfig = {
   },
 
   env: {
-    // The managed backend injects AMPLIFY_BACKEND_URL and
-    // AMPLIFY_BACKEND_PUBLISHABLE_KEY at build time. Inline them under
-    // NEXT_PUBLIC_ names so the browser auth client can reach the
-    // authentication service; empty on self-hosted builds, where the
-    // in-process handler serves auth instead.
-    NEXT_PUBLIC_AMPLIFY_BACKEND_URL:
-      process.env.NEXT_PUBLIC_AMPLIFY_BACKEND_URL ||
-      process.env.AMPLIFY_BACKEND_URL ||
-      "",
-    NEXT_PUBLIC_AMPLIFY_BACKEND_PUBLISHABLE_KEY:
-      process.env.NEXT_PUBLIC_AMPLIFY_BACKEND_PUBLISHABLE_KEY ||
-      process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY ||
-      "",
     APP_NAME: pkg.name,
     APP_VERSION: pkg.version,
     APP_COMMIT: (() => {
