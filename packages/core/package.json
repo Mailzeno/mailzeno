@@ -51,7 +51,7 @@
   },
   "dependencies": {
     "@react-email/render": "^2.0.4",
-    "nodemailer": "^8.0.1"
+    "nodemailer": "^10.6.10"
   },
   "devDependencies": {
     "@types/nodemailer": "^7",
