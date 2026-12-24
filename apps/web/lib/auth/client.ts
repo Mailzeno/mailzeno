@@ -40,7 +40,12 @@ const managedClient = isManagedBackend
 const selfHostedClient = isManagedBackend
   ? null
   : createSelfHostedAuthClient({
-      baseURL: process.env.NEXT_PUBLIC_APP_URL,
+      // Same-origin by default: the handler is mounted at /api/auth on
+      // this host. NEXT_PUBLIC_APP_URL may point at the production
+      // domain while the app is served from a preview host, which would
+      // send auth requests to the wrong deployment.
+      baseURL:
+        typeof window !== "undefined" ? window.location.origin : undefined,
     });
 
 export interface AuthUser {
@@ -137,26 +142,25 @@ export async function signInWithSocial(
   provider: "google" | "github",
   callbackURL: string,
 ): Promise<AuthResult> {
-  if (managedClient) {
-    const { data, error } = await managedClient.signIn.social({
+  const client = managedClient ?? selfHostedClient!;
+  try {
+    const { data, error } = await client.signIn.social({
       provider,
       callbackURL,
     });
     if (error) return { error: toError(error) };
     if (data?.url) {
       window.location.href = data.url;
+      return { error: null };
     }
-    return { error: null };
+    return {
+      error: {
+        message: "Sign-in could not be started. Please try again.",
+      },
+    };
+  } catch (error) {
+    return { error: toError(error) };
   }
-  const { data, error } = await selfHostedClient!.signIn.social({
-    provider,
-    callbackURL,
-  });
-  if (error) return { error: toError(error) };
-  if (data?.url) {
-    window.location.href = data.url;
-  }
-  return { error: null };
 }
 
 export async function signOut(): Promise<void> {
