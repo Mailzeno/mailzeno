@@ -7,11 +7,11 @@ import { Github , ChevronDown } from "lucide-react";
 import { useTheme } from "next-themes";
 import { DocsMegaMenu } from "./DocsMegaMenu";
 import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { signOut, useAuthSession } from "@/lib/auth/client";
 import { useRouter } from "next/navigation";
 
 export function Navbar() {
-  const [user, setUser] = useState<any>(null);
+  const { user } = useAuthSession();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [open, setOpen] = useState(false);
   const [openTheme, setOpenTheme] = useState(false);
@@ -21,41 +21,19 @@ export function Navbar() {
   const router = useRouter();
 
   useEffect(() => {
-    const supabase = createClient();
-
-    const getUser = async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      setUser(user);
-
-      if (user) {
-        setUserInfo({
-          name: user.user_metadata?.name || user.email?.split("@")[0] || "User",
-          email: user.email,
-          avatar_url: user.user_metadata?.avatar_url,
-        });
-      }
-    };
-
-    getUser();
-
-    // Real-time auth update
-    const { data: listener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setUser(session?.user ?? null);
-      },
-    );
-
-    return () => {
-      listener.subscription.unsubscribe();
-    };
-  }, []);
+    if (user) {
+      setUserInfo({
+        name: user.name || user.email?.split("@")[0] || "User",
+        email: user.email,
+        avatar_url: user.image || undefined,
+      });
+    } else {
+      setUserInfo(null);
+    }
+  }, [user]);
 
   const logout = async () => {
-    const supabase = createClient();
-    await supabase.auth.signOut();
+    await signOut();
     router.push("/");
   };
 

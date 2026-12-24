@@ -1,4 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth/session";
+import { ensureProfile, query, queryOne } from "@/lib/db/pool";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import {
@@ -20,47 +21,83 @@ import { PLAN_CONFIG } from "@/lib/plans";
 import { Button } from "@/components/ui/button";
 import AnalyticsChart from "@/features/analytics/components/analyticsChart";
 
-export default async function DashboardPage() {
-  const supabase = await createClient();
+interface EmailStat {
+  day: string;
+  count: string;
+}
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+interface RecentLog {
+  status: string;
+  created_at: string;
+  to_email: string;
+}
+
+export default async function DashboardPage() {
+  const user = await getSessionUser();
 
   if (!user) redirect("/login");
 
+  await ensureProfile(user.id, user.name);
+
   const todayISO = new Date().toISOString().split("T")[0];
 
+  // Every query is scoped to the session user explicitly; the direct
+  // database connection is not row-level-security bound.
   const [
-    { data: stats7 },
-    { data: stats30 },
-    { count: smtpCount },
-    { count: templateCount },
-    { data: profile },
-    { data: logs },
-    { count: emailsTodayCount },
+    stats7,
+    stats30,
+    smtpCountRow,
+    templateCountRow,
+    profile,
+    logs,
+    emailsTodayRow,
   ] = await Promise.all([
-    supabase.rpc("get_email_stats", { days: 7 }),
-    supabase.rpc("get_email_stats", { days: 30 }),
-    supabase.from("smtp_accounts").select("*", { count: "exact", head: true }),
-    supabase.from("templates").select("*", { count: "exact", head: true }),
-    supabase.from("profiles").select("plan").eq("id", user.id).single(),
-    supabase
-      .from("emails_log")
-      .select("status, created_at, to_email")
-      .order("created_at", { ascending: false })
-      .limit(50),
-    supabase
-      .from("emails_log")
-      .select("*", { count: "exact", head: true })
-      .gte("created_at", todayISO),
+    query<EmailStat>(
+      "select day, count from public.get_email_stats($1, $2)",
+      [user.id, 7],
+    ),
+    query<EmailStat>(
+      "select day, count from public.get_email_stats($1, $2)",
+      [user.id, 30],
+    ),
+    queryOne<{ count: string }>(
+      `select count(*)::text as count from public.smtp_accounts
+       where user_id = $1`,
+      [user.id],
+    ),
+    queryOne<{ count: string }>(
+      `select count(*)::text as count from public.templates
+       where user_id = $1`,
+      [user.id],
+    ),
+    queryOne<{ plan: string }>(
+      `select plan from public.profiles where id = $1`,
+      [user.id],
+    ),
+    query<RecentLog>(
+      `select status, created_at, to_email
+       from public.emails_log
+       where user_id = $1
+       order by created_at desc
+       limit 50`,
+      [user.id],
+    ),
+    queryOne<{ count: string }>(
+      `select count(*)::text as count from public.emails_log
+       where user_id = $1 and created_at >= $2`,
+      [user.id, todayISO],
+    ),
   ]);
+
+  const smtpCount = Number(smtpCountRow?.count ?? 0);
+  const templateCount = Number(templateCountRow?.count ?? 0);
+  const emailsTodayCount = Number(emailsTodayRow?.count ?? 0);
 
   /* Derived Metrics */
 
-  const emailsToday = emailsTodayCount ?? 0;
-  const totalCount = logs?.length ?? 0;
-  const successCount = logs?.filter((e) => e.status === "sent").length ?? 0;
+  const emailsToday = emailsTodayCount;
+  const totalCount = logs.length;
+  const successCount = logs.filter((e) => e.status === "sent").length;
 
   const deliveryRate =
     totalCount > 0 ? Math.round((successCount / totalCount) * 100) : 0;
@@ -86,7 +123,7 @@ export default async function DashboardPage() {
     },
     {
       label: "SMTP Accounts",
-      value: smtpCount ?? 0,
+      value: smtpCount,
       icon: Server,
       iconBg: "bg-purple-500/10 dark:bg-purple-400/10",
       iconColor: "text-purple-600 dark:text-purple-400",
@@ -94,7 +131,7 @@ export default async function DashboardPage() {
     },
     {
       label: "Templates",
-      value: templateCount ?? 0,
+      value: templateCount,
       icon: FileText,
       iconBg: "bg-amber-500/10 dark:bg-amber-400/10",
       iconColor: "text-amber-600 dark:text-amber-400",
@@ -188,7 +225,7 @@ export default async function DashboardPage() {
       </div>
 
       {/* Analytics Chart */}
-      <AnalyticsChart stats7={stats7 ?? []} stats30={stats30 ?? []} />
+      <AnalyticsChart stats7={stats7} stats30={stats30} />
 
       {/* Recent Activity */}
       <Card className="rounded-2xl border border-border/60 overflow-hidden">

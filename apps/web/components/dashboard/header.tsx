@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
 import { useTheme } from "next-themes";
-import { createClient } from "@/lib/supabase/client";
+import { signOut, useAuthSession } from "@/lib/auth/client";
 import { useRouter } from "next/navigation";
 import { SearchBar } from "./SearchBar";
 import { FeedbackDropdown } from "./Feedbackform";
@@ -41,28 +41,20 @@ export function DashboardHeader({ onMenuClick }: { onMenuClick?: () => void }) {
   }, []);
 
   /* Fetch User */
+  const { user } = useAuthSession();
+
   useEffect(() => {
-    const fetchUser = async () => {
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (user) {
-        setUserInfo({
-          name: user.user_metadata?.name || user.email?.split("@")[0] || "User",
-          email: user.email || "",
-          avatar_url: user.user_metadata?.avatar_url,
-        });
-      }
-    };
-
-    fetchUser();
-  }, []);
+    if (user) {
+      setUserInfo({
+        name: user.name || user.email?.split("@")[0] || "User",
+        email: user.email || "",
+        avatar_url: user.image || undefined,
+      });
+    }
+  }, [user]);
 
   const logout = async () => {
-    const supabase = createClient();
-    await supabase.auth.signOut();
+    await signOut();
     router.push("/login");
   };
 

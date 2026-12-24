@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth/session";
 
 export const runtime = "nodejs";
 
@@ -25,12 +25,9 @@ function getAppUrl(req: NextRequest): string {
 }
 
 export async function GET(req: NextRequest) {
-  const supabase = await createClient();
   const cookieStore = await cookies();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) {
     return NextResponse.redirect(new URL("/login", req.url));

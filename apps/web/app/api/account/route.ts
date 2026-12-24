@@ -1,86 +1,79 @@
-import { createClient } from "@/lib/supabase/server"
-import { supabaseAdmin } from "@/lib/supabase/admin"
+import { getSessionUser } from "@/lib/auth/session";
+import { changeEmail, updateAuthUserName } from "@/lib/auth/server-api";
+import { ensureProfile, query, queryOne } from "@/lib/db/pool";
 
 export async function GET() {
-  const supabase = await createClient()
+  const user = await getSessionUser();
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser()
-
-  if (error || !user) {
-    return new Response("Unauthorized", { status: 401 })
+  if (!user) {
+    return new Response("Unauthorized", { status: 401 });
   }
 
-  // Fetch from profiles table
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("full_name")
-    .eq("id", user.id)
-    .single()
+  await ensureProfile(user.id, user.name);
+
+  const profile = await queryOne<{
+    full_name: string | null;
+    created_at: string;
+  }>(
+    `select full_name, created_at from public.profiles where id = $1`,
+    [user.id],
+  );
 
   return Response.json({
     id: user.id,
     email: user.email,
-    full_name: profile?.full_name || "",
-    created_at: user.created_at,
-  })
+    full_name: profile?.full_name || user.name || "",
+    created_at: profile?.created_at ?? null,
+  });
 }
 
-
 export async function POST(req: Request) {
-  const supabase = await createClient()
+  const user = await getSessionUser();
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser()
-
-  if (error || !user) {
-    return new Response("Unauthorized", { status: 401 })
+  if (!user) {
+    return new Response("Unauthorized", { status: 401 });
   }
 
-  const { fullName, email } = await req.json()
+  const { fullName, email } = await req.json();
 
   // Update name
   if (fullName) {
-    await supabase.auth.updateUser({
-      data: { full_name: fullName },
-    })
-
-    await supabaseAdmin
-      .from("profiles")
-      .update({ full_name: fullName })
-      .eq("id", user.id)
+    await ensureProfile(user.id, fullName);
+    await query(
+      `update public.profiles
+       set full_name = $1, updated_at = now()
+       where id = $2`,
+      [fullName, user.id],
+    );
+    await updateAuthUserName(fullName);
   }
 
-  // Update email
+  // Update email (confirmation is sent by the authentication service)
   if (email && email !== user.email) {
-    await supabase.auth.updateUser({ email })
+    const { error } = await changeEmail(email);
+    if (error) {
+      return new Response(error.message, { status: 400 });
+    }
   }
 
-  return Response.json({ success: true })
+  return Response.json({ success: true });
 }
 
 export async function DELETE() {
-  const supabase = await createClient()
+  const user = await getSessionUser();
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser()
-
-  if (error || !user) {
-    return new Response("Unauthorized", { status: 401 })
+  if (!user) {
+    return new Response("Unauthorized", { status: 401 });
   }
 
-  const { error: deleteError } =
-    await supabaseAdmin.auth.admin.deleteUser(user.id)
-
-  if (deleteError) {
-    return new Response("Failed to delete account", { status: 400 })
+  try {
+    // Application tables reference the auth user with ON DELETE CASCADE,
+    // so removing the auth record removes the account and its data.
+    await query(`delete from auth."user" where id = $1`, [user.id]);
+  } catch (err) {
+    console.error("[ACCOUNT DELETE ERROR]", err);
+    return new Response("Failed to delete account", { status: 400 });
   }
 
-  return Response.json({ success: true })
+  return Response.json({ success: true });
 }

@@ -2,6 +2,13 @@
 
 Track the latest updates, new features, and improvements to MailZeno.
 
+## Web app v0.6.0 — 24 December 2026
+
+### Changed
+
+- **Managed backend switch** — MailZeno now runs on a managed PostgreSQL backend with a unified authentication layer: email/password, Google and GitHub sign-in, password reset and account management all go through the new auth service. The Gmail connect flow for sending is unchanged.
+- **Self-hosting** — the Docker deployment now includes its own PostgreSQL service and runs the same authentication layer in-process, configured with `DATABASE_URL` and `BETTER_AUTH_SECRET`. See `deploy/README.md` in the repository for the updated deployment guide.
+
 ## Web app v0.5.1 — 23 December 2026
 
 ### Changed

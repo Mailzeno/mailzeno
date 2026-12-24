@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "crypto";
-import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth/session";
+import { query, queryOne } from "@/lib/db/pool";
 import { normalizeFormSchema } from "@/lib/forms/normalize-schema";
 
 function generateShortCode(length = 7) {
@@ -36,20 +37,15 @@ function randomSlugSuffix(length = 4) {
   return result;
 }
 
-async function generateUniqueSlug(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  baseSlug: string
-) {
+async function generateUniqueSlug(baseSlug: string) {
   for (let attempt = 0; attempt < 8; attempt += 1) {
     const suffixLength = attempt < 4 ? 4 : 6;
     const candidate = `${baseSlug}-${randomSlugSuffix(suffixLength)}`;
 
-    const { data: existing } = await supabase
-      .from("forms")
-      .select("id")
-      .eq("slug", candidate)
-      .limit(1)
-      .maybeSingle();
+    const existing = await queryOne<{ id: string }>(
+      `select id from public.forms where slug = $1 limit 1`,
+      [candidate],
+    );
 
     if (!existing) {
       return candidate;
@@ -61,11 +57,7 @@ async function generateUniqueSlug(
 
 export async function POST(req: Request) {
   try {
-    const supabase = await createClient();
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getSessionUser();
 
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -84,7 +76,7 @@ export async function POST(req: Request) {
     }
 
     const baseSlug = slugifyName(name);
-    const slug = await generateUniqueSlug(supabase, baseSlug);
+    const slug = await generateUniqueSlug(baseSlug);
 
     const rawSettings = body?.settings ?? {};
     const successMessage =
@@ -95,7 +87,7 @@ export async function POST(req: Request) {
           : "Thanks! Your response has been submitted.";
 
     const emailEnabled = Boolean(
-      rawSettings?.email_enabled ?? rawSettings?.notify ?? false
+      rawSettings?.email_enabled ?? rawSettings?.notify ?? false,
     );
 
     const notifyEmail =
@@ -110,12 +102,12 @@ export async function POST(req: Request) {
     let shortCode = "";
     for (let attempt = 0; attempt < 6; attempt += 1) {
       const candidate = generateShortCode(7);
-      const { data: existing } = await supabase
-        .from("forms")
-        .select("id")
-        .contains("settings", { short_code: candidate })
-        .limit(1)
-        .maybeSingle();
+      const existing = await queryOne<{ id: string }>(
+        `select id from public.forms
+         where settings->>'short_code' = $1
+         limit 1`,
+        [candidate],
+      );
 
       if (!existing) {
         shortCode = candidate;
@@ -130,7 +122,7 @@ export async function POST(req: Request) {
     const allowedOrigins = Array.isArray(rawSettings?.allowed_origins)
       ? rawSettings.allowed_origins
           .map((origin: unknown) =>
-            typeof origin === "string" ? origin.trim() : ""
+            typeof origin === "string" ? origin.trim() : "",
           )
           .filter(Boolean)
       : [];
@@ -148,83 +140,79 @@ export async function POST(req: Request) {
     };
 
     const normalizedSchema = normalizeFormSchema(
-      body?.fields ?? body?.schema ?? []
+      body?.fields ?? body?.schema ?? [],
     );
 
-    const { data: form, error } = await supabase
-      .from("forms")
-      .insert({
-        user_id: user.id,
+    const form = await queryOne(
+      `insert into public.forms
+         (user_id, name, slug, schema, settings, is_active)
+       values ($1, $2, $3, $4::jsonb, $5::jsonb, true)
+       returning *`,
+      [
+        user.id,
         name,
         slug,
-        schema: normalizedSchema,
-        settings,
-        is_active: true,
-        created_at: new Date().toISOString(),
-      })
-      .select()
-      .single();
-
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
-    }
+        JSON.stringify(normalizedSchema),
+        JSON.stringify(settings),
+      ],
+    );
 
     return NextResponse.json({ form }, { status: 201 });
   } catch (err) {
     return NextResponse.json(
       { error: "Failed to create form" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
 
+interface FormListRow {
+  id: string;
+  name: string;
+  slug: string;
+  created_at: string;
+  settings: unknown;
+  is_active: boolean;
+}
+
 export async function GET() {
   try {
-    const supabase = await createClient();
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getSessionUser();
 
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { data, error } = await supabase
-      .from("forms")
-      .select("id, name, slug, created_at, settings, is_active")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false });
+    const data = await query<FormListRow>(
+      `select id, name, slug, created_at, settings, is_active
+       from public.forms
+       where user_id = $1
+       order by created_at desc`,
+      [user.id],
+    );
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
-    }
-
-    const formIds = (data ?? []).map((form) => form.id);
+    const formIds = data.map((form) => form.id);
     let submissionsByForm: Record<string, number> = {};
 
     if (formIds.length > 0) {
-      const { data: submissions, error: submissionsError } = await supabase
-        .from("form_submissions")
-        .select("form_id")
-        .in("form_id", formIds);
+      const submissions = await query<{ form_id: string; count: string }>(
+        `select form_id, count(*)::text as count
+         from public.form_submissions
+         where form_id = any($1::uuid[])
+         group by form_id`,
+        [formIds],
+      );
 
-      if (submissionsError) {
-        return NextResponse.json({ error: submissionsError.message }, { status: 400 });
-      }
-
-      submissionsByForm = (submissions ?? []).reduce<Record<string, number>>(
+      submissionsByForm = submissions.reduce<Record<string, number>>(
         (acc, row) => {
-          const key = row.form_id;
-          if (!key) return acc;
-          acc[key] = (acc[key] ?? 0) + 1;
+          acc[row.form_id] = Number(row.count);
           return acc;
         },
-        {}
+        {},
       );
     }
 
-    const forms = (data ?? []).map((form) => ({
+    const forms = data.map((form) => ({
       ...form,
       submissions_count: submissionsByForm[form.id] ?? 0,
     }));
@@ -233,18 +221,14 @@ export async function GET() {
   } catch (err) {
     return NextResponse.json(
       { error: "Failed to fetch forms" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
 
 export async function DELETE(req: Request) {
   try {
-    const supabase = await createClient();
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getSessionUser();
 
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -262,32 +246,23 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ error: "Form id required" }, { status: 400 });
     }
 
-    const { error } = await supabase
-      .from("forms")
-      .delete()
-      .eq("id", id)
-      .eq("user_id", user.id);
-
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
-    }
+    await query(
+      `delete from public.forms where id = $1 and user_id = $2`,
+      [id, user.id],
+    );
 
     return NextResponse.json({ ok: true });
   } catch (err) {
     return NextResponse.json(
       { error: "Failed to delete form" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
 
 export async function PATCH(req: Request) {
   try {
-    const supabase = await createClient();
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getSessionUser();
 
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -312,14 +287,16 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: "Invalid action" }, { status: 400 });
     }
 
-    const { data: existingForm, error: fetchError } = await supabase
-      .from("forms")
-      .select("id, settings")
-      .eq("id", id)
-      .eq("user_id", user.id)
-      .single();
+    const existingForm = await queryOne<{
+      id: string;
+      settings: unknown;
+    }>(
+      `select id, settings from public.forms
+       where id = $1 and user_id = $2`,
+      [id, user.id],
+    );
 
-    if (fetchError || !existingForm) {
+    if (!existingForm) {
       return NextResponse.json({ error: "Form not found" }, { status: 404 });
     }
 
@@ -344,15 +321,12 @@ export async function PATCH(req: Request) {
       public_api_key: publicApiKey,
     };
 
-    const { error: updateError } = await supabase
-      .from("forms")
-      .update({ settings: nextSettings })
-      .eq("id", existingForm.id)
-      .eq("user_id", user.id);
-
-    if (updateError) {
-      return NextResponse.json({ error: updateError.message }, { status: 400 });
-    }
+    await query(
+      `update public.forms
+       set settings = $1::jsonb, updated_at = now()
+       where id = $2 and user_id = $3`,
+      [JSON.stringify(nextSettings), existingForm.id, user.id],
+    );
 
     return NextResponse.json({
       ok: true,
@@ -361,7 +335,7 @@ export async function PATCH(req: Request) {
   } catch {
     return NextResponse.json(
       { error: "Failed to update form" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
