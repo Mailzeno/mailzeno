@@ -3,11 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  signInWithSocial,
-  signUpWithEmail,
-  useAuthSession,
-} from "@/lib/auth/client";
+import { createClient } from "@/lib/supabase/client";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,47 +18,40 @@ export default function SignupPage() {
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
+  const supabase = createClient();
   const router = useRouter();
-  const { user: sessionUser } = useAuthSession();
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirect") || "/dashboard";
   const { toast } = useToast();
 
-  async function signInWithGoogle() {
-    // Social sign-in runs through the authentication service with
-    // MailZeno's own OAuth client, so the consent screen shows MailZeno.
-    const { error } = await signInWithSocial(
-      "google",
-      `${window.location.origin}${redirectTo}`,
-    );
-    if (error) {
-      toast({
-        title: "Google signup failed",
-        description: error.message,
-        variant: "destructive",
-      });
-    }
+  function signInWithGoogle() {
+    // Custom Google flow (own OAuth client, consent screen shows MailZeno),
+    // not Supabase's Google provider.
+    window.location.href = `/api/auth/google?redirect=${encodeURIComponent(redirectTo)}`;
   }
+
 
   async function signInWithGithub() {
-    const { error } = await signInWithSocial(
-      "github",
-      `${window.location.origin}${redirectTo}`,
-    );
-    if (error) {
-      toast({
-        title: "GitHub signup failed",
-        description: error.message,
-        variant: "destructive",
-      });
-    }
+    await supabase.auth.signInWithOAuth({
+      provider: "github",
+      options: {
+        redirectTo: `${window.location.origin}/signup?redirect=${encodeURIComponent(
+          redirectTo
+        )}`,
+      },
+    });
   }
-
   useEffect(() => {
-    if (sessionUser) {
-      router.push(redirectTo);
-    }
-  }, [redirectTo, router, sessionUser]);
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session) {
+        router.push(redirectTo);
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, [redirectTo, router, supabase]);
 
   // ✅ Email Signup
   async function onSubmit(e: React.FormEvent) {
@@ -74,9 +63,12 @@ export default function SignupPage() {
 
       setIsLoading(true);
 
-      const { error } = await signUpWithEmail(email, password);
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+      });
 
-      if (error) throw new Error(error.message);
+      if (error) throw error;
 
       toast({
         title: "Account created 🎉",

@@ -18,9 +18,6 @@ import { Pool } from "pg";
  * Optional social providers:
  * - GOOGLE_LOGIN_CLIENT_ID / GOOGLE_LOGIN_CLIENT_SECRET
  * - GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET
- * Optional system mailer for authentication emails (password reset):
- * - SYSTEM_SMTP_HOST / SYSTEM_SMTP_PORT / SYSTEM_SMTP_USER /
- *   SYSTEM_SMTP_PASSWORD / SYSTEM_SMTP_FROM
  */
 
 const socialProviders: Record<string, { clientId: string; clientSecret: string }> =
@@ -50,35 +47,6 @@ export const auth = betterAuth({
   baseURL: process.env.NEXT_PUBLIC_APP_URL,
   emailAndPassword: {
     enabled: true,
-    sendResetPassword: async ({ user, url }) => {
-      const host = process.env.SYSTEM_SMTP_HOST;
-      if (!host) {
-        console.warn(
-          "Password reset requested but SYSTEM_SMTP_HOST is not configured; " +
-            "reset email was not sent.",
-        );
-        return;
-      }
-      const nodemailer = await import("nodemailer");
-      const transporter = nodemailer.createTransport({
-        host,
-        port: Number(process.env.SYSTEM_SMTP_PORT || 587),
-        secure: Number(process.env.SYSTEM_SMTP_PORT || 587) === 465,
-        auth:
-          process.env.SYSTEM_SMTP_USER && process.env.SYSTEM_SMTP_PASSWORD
-            ? {
-                user: process.env.SYSTEM_SMTP_USER,
-                pass: process.env.SYSTEM_SMTP_PASSWORD,
-              }
-            : undefined,
-      });
-      await transporter.sendMail({
-        from: process.env.SYSTEM_SMTP_FROM || "MailZeno <no-reply@localhost>",
-        to: user.email,
-        subject: "Reset your MailZeno password",
-        text: `Reset your MailZeno password using this link: ${url}`,
-      });
-    },
   },
   socialProviders,
   account: {

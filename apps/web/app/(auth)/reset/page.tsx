@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { requestPasswordReset } from "@/lib/auth/client";
+import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,6 +14,7 @@ export default function ResetPasswordPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
+  const supabase = createClient();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -25,12 +26,11 @@ export default function ResetPasswordPage() {
 
       setIsLoading(true);
 
-      const { error } = await requestPasswordReset(
-        email,
-        `${window.location.origin}/reset/update-password`,
-      );
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset/update-password`,
+      });
 
-      if (error) throw new Error(error.message);
+      if (error) throw error;
 
       setIsSubmitted(true);
       toast({

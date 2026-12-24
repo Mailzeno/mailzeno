@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { resetPassword } from "@/lib/auth/client";
+import { createClient } from "@/lib/supabase/client";
 import { Eye, EyeOff } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/use-toast";
 
 export default function UpdatePasswordPage() {
+  const supabase = createClient();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -24,26 +25,26 @@ export default function UpdatePasswordPage() {
   const [isUpdated, setIsUpdated] = useState(false);
   const [isValidSession, setIsValidSession] = useState<boolean | null>(null);
 
-  // The emailed reset link carries a one-time token; completing the
-  // reset exchanges it for the new password.
-  const [resetToken, setResetToken] = useState<string | null>(null);
-
+  // Detect recovery session properly
   useEffect(() => {
-    const token = new URLSearchParams(window.location.search).get("token");
+    const checkRecoverySession = async () => {
+      const { data } = await supabase.auth.getSession();
 
-    if (!token) {
-      toast({
-        title: "Invalid or expired link",
-        description: "Please request a new password reset link.",
-        variant: "destructive",
-      });
-      router.replace("/login");
-      setIsValidSession(false);
-    } else {
-      setResetToken(token);
-      setIsValidSession(true);
-    }
-  }, [router, toast]);
+      if (!data.session) {
+        toast({
+          title: "Invalid or expired link",
+          description: "Please request a new password reset link.",
+          variant: "destructive",
+        });
+        router.replace("/login");
+        setIsValidSession(false);
+      } else {
+        setIsValidSession(true);
+      }
+    };
+
+    checkRecoverySession();
+  }, [supabase, router, toast]);
 
   if (isValidSession === null) {
   return (
@@ -73,11 +74,11 @@ export default function UpdatePasswordPage() {
 
       setIsLoading(true);
 
-      if (!resetToken) throw new Error("Invalid or expired link");
+      const { error } = await supabase.auth.updateUser({
+        password,
+      });
 
-      const { error } = await resetPassword(resetToken, password);
-
-      if (error) throw new Error(error.message);
+      if (error) throw error;
 
       setIsUpdated(true);
 

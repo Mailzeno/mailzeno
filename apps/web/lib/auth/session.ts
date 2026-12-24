@@ -25,9 +25,7 @@ function isManagedBackend(): boolean {
   );
 }
 
-export async function getSessionUser(
-  requestHeaders?: Headers,
-): Promise<SessionUser | null> {
+export async function getSessionUser(): Promise<SessionUser | null> {
   if (isManagedBackend()) {
     const { createServerAuth } = await import(
       "@aws-amplifygen3/auth-js/server"
@@ -35,7 +33,7 @@ export async function getSessionUser(
     const auth = createServerAuth({
       baseUrl: `${process.env.AMPLIFY_BACKEND_URL}/auth`,
       publishableKey: process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY as string,
-      cookies: requestHeaders ?? (await cookies()),
+      cookies: await cookies(),
     });
     const { data } = await auth.getUser();
     if (!data?.user) return null;
@@ -49,11 +47,9 @@ export async function getSessionUser(
 
   const { auth } = await import("./self-hosted");
   const session = await auth.api.getSession({
-    headers:
-      requestHeaders ??
-      new Headers({
-        cookie: (await cookies()).toString(),
-      }),
+    headers: new Headers({
+      cookie: (await cookies()).toString(),
+    }),
   });
   if (!session?.user) return null;
   return {

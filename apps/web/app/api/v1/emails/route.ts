@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { query, queryOne } from "@/lib/db/pool";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 import { sendEmailService } from "@/lib/services/email.service";
 import { hashApiKey } from "@/lib/security/api-key";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -27,11 +27,12 @@ export async function POST(req: NextRequest) {
     const rawKey = authHeader.slice(7).trim();
     const hashedKey = hashApiKey(rawKey);
 
-    const keyData = await queryOne<{ id: string; user_id: string }>(
-      `select id, user_id from public.api_keys
-       where key_hash = $1 and is_active = true`,
-      [hashedKey],
-    );
+    const { data: keyData, error: keyError } = await supabaseAdmin
+      .from("api_keys")
+      .select("id, user_id")
+      .eq("key_hash", hashedKey)
+      .eq("is_active", true)
+      .single();
 
       
 
@@ -44,10 +45,11 @@ export async function POST(req: NextRequest) {
 
     // Plan
 
-    const profile = await queryOne<{ plan: string }>(
-      `select plan from public.profiles where id = $1`,
-      [keyData.user_id],
-    );
+    const { data: profile } = await supabaseAdmin
+      .from("profiles")
+      .select("plan")
+      .eq("id", keyData.user_id)
+      .single();
 
     if (!profile) {
       return NextResponse.json(
@@ -146,12 +148,10 @@ export async function POST(req: NextRequest) {
 
   //  Update Last Used*
 
-    void query(
-      `update public.api_keys
-       set last_used_at = now(), updated_at = now()
-       where id = $1`,
-      [keyData.id],
-    ).catch(() => undefined);
+    void supabaseAdmin
+      .from("api_keys")
+      .update({ last_used_at: new Date().toISOString() })
+      .eq("id", keyData.id);
 
     //  SUCCESS 
 

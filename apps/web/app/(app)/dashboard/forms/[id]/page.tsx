@@ -1,8 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { randomBytes } from "crypto";
-import { getSessionUser } from "@/lib/auth/session";
-import { query, queryOne } from "@/lib/db/pool";
+import { createClient } from "@/lib/supabase/server";
 import { normalizeFormSchema } from "@/lib/forms/normalize-schema";
 import { parseFormSettings } from "@/lib/services/forms.service";
 import { BackButton } from "@/components/ui/back-button";
@@ -28,26 +27,22 @@ export default async function FormDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const user = await getSessionUser();
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   if (!user) redirect("/login");
 
-  const form = await queryOne<{
-    id: string;
-    name: string;
-    slug: string;
-    schema: unknown;
-    settings: unknown;
-    created_at: string;
-    is_active: boolean;
-  }>(
-    `select id, name, slug, schema, settings, created_at, is_active
-     from public.forms
-     where id = $1 and user_id = $2`,
-    [id, user.id],
-  );
+  const { data: form, error } = await supabase
+    .from("forms")
+    .select("id, name, slug, schema, settings, created_at, is_active")
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .single();
 
-  if (!form) {
+  if (error || !form) {
     return notFound();
   }
 
@@ -62,12 +57,12 @@ export default async function FormDetailPage({
   if (!shortCode) {
     for (let attempt = 0; attempt < 6; attempt += 1) {
       const candidate = generateShortCode(7);
-      const existing = await queryOne<{ id: string }>(
-        `select id from public.forms
-         where settings->>'short_code' = $1
-         limit 1`,
-        [candidate],
-      );
+      const { data: existing } = await supabase
+        .from("forms")
+        .select("id")
+        .contains("settings", { short_code: candidate })
+        .limit(1)
+        .maybeSingle();
 
       if (!existing) {
         shortCode = candidate;
@@ -84,12 +79,11 @@ export default async function FormDetailPage({
       short_code: shortCode,
     };
 
-    await query(
-      `update public.forms
-       set settings = $1::jsonb, updated_at = now()
-       where id = $2 and user_id = $3`,
-      [JSON.stringify(nextSettings), form.id, user.id],
-    );
+    await supabase
+      .from("forms")
+      .update({ settings: nextSettings })
+      .eq("id", form.id)
+      .eq("user_id", user.id);
   }
 
   const appUrl = (

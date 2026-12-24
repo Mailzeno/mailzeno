@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuthSession } from "@/lib/auth/client";
+import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import PricingSkeleton from "./PricingSkeleton";
 import {
@@ -16,27 +16,35 @@ type Plan = "free" | "pro" | null;
 
 export default function PricingClient() {
   const router = useRouter();
-  const { user, isPending } = useAuthSession();
+  const supabase = createClient();
 
   const [plan, setPlan] = useState<Plan>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (isPending) return;
-
     async function fetchPlan() {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
       if (!user) {
         setLoading(false);
         return;
       }
 
-      // The plan is read through an API route scoped to the session
-      // user; browser components never query the database directly.
-      try {
-        const res = await fetch("/api/account/plan");
-        const data = res.ok ? await res.json() : null;
-        setPlan(data?.plan === "pro" ? "pro" : "free");
-      } catch {
+      const { data } = await supabase
+        .from("profiles")
+        .select("plan, pro_expires_at")
+        .eq("id", user.id)
+        .single();
+
+      if (data?.plan === "pro") {
+        if (!data.pro_expires_at || new Date(data.pro_expires_at) > new Date()) {
+          setPlan("pro");
+        } else {
+          setPlan("free");
+        }
+      } else {
         setPlan("free");
       }
 
@@ -44,9 +52,13 @@ export default function PricingClient() {
     }
 
     fetchPlan();
-  }, [user, isPending]);
+  }, [supabase]);
 
   const handleClick = async (target: Plan) => {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
     if (!user) {
       router.push(`/login?next=/pricing`);
       return;

@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { getSessionUser } from "@/lib/auth/session";
-import { query, queryOne } from "@/lib/db/pool";
+import { createClient } from "@/lib/supabase/server";
 import { createEncryptionService } from "@/lib/encryption";
 
 export const runtime = "nodejs";
@@ -177,7 +176,10 @@ export async function GET(req: NextRequest) {
     return res;
   }
 
-  const user = await getSessionUser();
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   if (!user || user.id !== oauthCookie.userId) {
     const res = NextResponse.redirect(new URL("/login", req.url));
@@ -195,37 +197,28 @@ export async function GET(req: NextRequest) {
 
   const encryptedSecret = encryption.encrypt(secretPayload);
 
-  const countRow = await queryOne<{ count: string }>(
-    `select count(*)::text as count
-     from public.smtp_accounts
-     where user_id = $1`,
-    [user.id],
-  );
+  const { count } = await supabase
+    .from("smtp_accounts")
+    .select("*", { count: "exact", head: true })
+    .eq("user_id", user.id);
 
-  const isDefault = Number(countRow?.count ?? 0) === 0;
+  const isDefault = count === 0;
 
-  let insertFailed = false;
-  try {
-    await query(
-      `insert into public.smtp_accounts
-         (user_id, name, host, port, username, password_encrypted,
-          from_email, from_name, secure, is_active, is_default)
-       values ($1, $2, 'smtp.gmail.com', 465, $3, $4, $5, $6, true, true, $7)`,
-      [
-        user.id,
-        oauthCookie.name,
-        email,
-        encryptedSecret,
-        email,
-        oauthCookie.fromName,
-        isDefault,
-      ],
-    );
-  } catch {
-    insertFailed = true;
-  }
+  const { error: insertError } = await supabase.from("smtp_accounts").insert({
+    user_id: user.id,
+    name: oauthCookie.name,
+    host: "smtp.gmail.com",
+    port: 465,
+    username: email,
+    password_encrypted: encryptedSecret,
+    from_email: email,
+    from_name: oauthCookie.fromName,
+    secure: true,
+    is_active: true,
+    is_default: isDefault,
+  });
 
-  if (insertFailed) {
+  if (insertError) {
     const res = NextResponse.redirect(
       new URL("/dashboard/smtp/new?provider=gmail&error=smtp_create_failed", req.url),
     );
