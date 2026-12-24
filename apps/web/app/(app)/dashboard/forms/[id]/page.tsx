@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { randomBytes } from "crypto";
 import { getSessionUser } from "@/lib/auth/session";
@@ -92,11 +93,19 @@ export default async function FormDetailPage({
     );
   }
 
-  const appUrl = (
-    process.env.NEXT_PUBLIC_APP_URL ||
-    process.env.APP_URL ||
-    "https://mailzeno.dev"
-  ).replace(/\/$/, "");
+  // Public form links must point at the host serving this dashboard;
+  // NEXT_PUBLIC_APP_URL may still point at a previous deployment.
+  const requestHeaders = await headers();
+  const host =
+    requestHeaders.get("x-forwarded-host") || requestHeaders.get("host");
+  const proto = requestHeaders.get("x-forwarded-proto") || "https";
+  const appUrl = host
+    ? `${proto}://${host}`
+    : (
+        process.env.NEXT_PUBLIC_APP_URL ||
+        process.env.APP_URL ||
+        "https://mailzeno.dev"
+      ).replace(/\/$/, "");
 
   const successMessage =
     typeof settings?.success_message === "string" && settings.success_message
