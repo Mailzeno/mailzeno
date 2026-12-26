@@ -1,0 +1,88 @@
+# Email Tracking
+
+MailZeno tracks opens and clicks for HTML email, so you can follow each
+message from **sent → opened → clicked** in Dashboard → Logs, and react in
+real time with the `email.opened` and `email.clicked` [webhooks](/webhooks).
+
+## How it works
+
+- **Opens** — a 1x1 tracking pixel is added to the HTML body. When the
+  recipient's mail client loads images, the open is recorded with a
+  timestamp and count.
+- **Clicks** — `http`/`https` links in the HTML body are rewritten through
+  a signed MailZeno redirect. Clicking records the event, then forwards the
+  recipient to the original URL. Only links MailZeno signed at send time
+  are forwarded, so the redirect cannot be abused as an open redirect.
+  `mailto:`, `tel:` and in-page anchor links are left untouched.
+
+Tracking is **on by default for HTML email**, including template email.
+Text-only email has no pixel or links to rewrite, so it is not tracked.
+
+## Turn tracking off
+
+Pass `tracking` in the send request to opt out per email:
+
+```json
+{
+  "to": "user@example.com",
+  "subject": "Your receipt",
+  "html": "<p>Thanks for your order.</p>",
+  "tracking": false
+}
+```
+
+Or control opens and clicks separately:
+
+```json
+{ "tracking": { "opens": true, "clicks": false } }
+```
+
+## Status in the dashboard
+
+Dashboard → Logs shows each email's furthest stage — **Sent**, **Opened**
+or **Clicked** — with open/click counts. Open an email's details to see the
+first open and click timestamps.
+
+## Webhook events
+
+Subscribe a webhook to `email.opened` and/or `email.clicked` to receive a
+signed POST for every recorded open and click:
+
+```json
+{
+  "id": "evt_9f2c1ab4e5d6478aa1b2c3d4e5f60718",
+  "type": "email.clicked",
+  "created_at": "2026-12-26T16:05:00.000Z",
+  "data": {
+    "message_id": "<abc123@mail.example.com>",
+    "to": ["user@example.com"],
+    "subject": "Your receipt",
+    "status": "clicked",
+    "clicked_at": "2026-12-26T16:05:00.000Z",
+    "click_count": 1,
+    "url": "https://your-app.com/orders/123"
+  }
+}
+```
+
+`email.opened` carries `opened_at` and `open_count` instead. See
+[Webhooks](/webhooks) for signature verification and retries.
+
+## Accuracy and privacy
+
+Open tracking is a signal, not proof of reading:
+
+- Some mail clients and privacy proxies — for example Apple Mail Privacy
+  Protection and the Gmail image proxy — prefetch images, which can
+  register an open before the recipient reads the message.
+- Recipients who block images never register an open, even if they read
+  the email.
+- Security scanners may follow links automatically, which can register
+  clicks the recipient did not make.
+
+MailZeno stores only aggregate engagement per email — first/last open and
+click timestamps and counts. IP addresses and user agents are not recorded.
+The per-email tracking token is unguessable, and only its hash is stored.
+
+Delivery, bounce and complaint status are not available when sending
+through your own SMTP or Gmail account, so MailZeno does not report them.

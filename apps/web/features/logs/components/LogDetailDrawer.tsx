@@ -2,7 +2,7 @@
 
 import { X, Eye, Mail, Clock, AlertCircle, FileText } from "lucide-react";
 import { useState } from "react";
-import { StatusBadge } from "./StatusBadge";
+import { StatusBadge, engagementStatus } from "./StatusBadge";
 import PreviewModal from "@/features/send-email/components/PreviewModal";
 
 export function LogDetailDrawer({
@@ -52,13 +52,34 @@ export function LogDetailDrawer({
               <p className="text-xs text-muted-foreground font-medium mb-1.5">
                 Status
               </p>
-              <StatusBadge status={log.status} />
+              <StatusBadge status={engagementStatus(log)} />
             </div>
             <DetailRow
               icon={Clock}
               label="Sent At"
               value={new Date(log.created_at).toLocaleString()}
             />
+            {log.tracking_enabled && (
+              <>
+                <DetailRow
+                  icon={Eye}
+                  label={`Opened (${log.open_count ?? 0})`}
+                  value={
+                    log.opened_at
+                      ? new Date(log.opened_at).toLocaleString()
+                      : "Not opened yet"
+                  }
+                />
+                <DetailRow
+                  label={`Clicked (${log.click_count ?? 0})`}
+                  value={
+                    log.clicked_at
+                      ? new Date(log.clicked_at).toLocaleString()
+                      : "No clicks yet"
+                  }
+                />
+              </>
+            )}
 
             {log.error && (
               <div>

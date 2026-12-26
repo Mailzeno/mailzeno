@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { sendEmailService } from "@/lib/services/email.service";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { validateTrackingInput } from "@/lib/services/tracking.service";
 
 export const runtime = "nodejs";
 
@@ -83,7 +84,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { smtpId, to, subject, html, text, attachments } = body;
+    const { smtpId, to, subject, html, text, attachments, tracking } = body;
 
     if (!smtpId || !to || !subject) {
       return NextResponse.json(
@@ -91,6 +92,14 @@ export async function POST(req: NextRequest) {
           error: "Missing required fields",
           code: "missing_required_fields",
         },
+        { status: 400, headers: rateHeaders }
+      );
+    }
+
+    const trackingError = validateTrackingInput(tracking);
+    if (trackingError) {
+      return NextResponse.json(
+        { error: trackingError, code: "invalid_tracking" },
         { status: 400, headers: rateHeaders }
       );
     }
@@ -106,6 +115,7 @@ export async function POST(req: NextRequest) {
       html,
       text,
       attachments,
+      tracking,
       plan,
     });
 

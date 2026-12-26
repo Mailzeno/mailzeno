@@ -4,7 +4,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Eye, Mail, Clock, AlertCircle, Inbox } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { StatusBadge } from "./StatusBadge";
+import { StatusBadge, engagementStatus } from "./StatusBadge";
 import PreviewModal from "@/features/send-email/components/PreviewModal";
 
 export function LogsMobileList({ logs }: any) {
@@ -47,11 +47,16 @@ export function LogsMobileList({ logs }: any) {
                     {log.to_email}
                   </span>
                 </div>
-                <StatusBadge status={log.status} />
+                <StatusBadge status={engagementStatus(log)} />
               </div>
               <p className="text-sm text-muted-foreground truncate pl-[42px]">
                 {log.subject || "No subject"}
               </p>
+              {log.tracking_enabled && (
+                <p className="text-xs text-muted-foreground/70 pl-[42px] tabular-nums">
+                  {log.open_count ?? 0} opens · {log.click_count ?? 0} clicks
+                </p>
+              )}
               <div className="flex items-center gap-1.5 text-xs text-muted-foreground/70 pl-[42px]">
                 <Clock className="w-3 h-3" />
                 {new Date(log.created_at).toLocaleDateString(undefined, {
@@ -120,13 +125,33 @@ export function LogsMobileList({ logs }: any) {
                 <DetailRow label="Subject" value={selectedLog.subject} />
                 <div>
                   <p className="text-xs text-muted-foreground mb-1">Status</p>
-                  <StatusBadge status={selectedLog.status} />
+                  <StatusBadge status={engagementStatus(selectedLog)} />
                 </div>
                 <DetailRow
                   icon={Clock}
                   label="Sent At"
                   value={new Date(selectedLog.created_at).toLocaleString()}
                 />
+                {selectedLog.tracking_enabled && (
+                  <>
+                    <DetailRow
+                      label={`Opened (${selectedLog.open_count ?? 0})`}
+                      value={
+                        selectedLog.opened_at
+                          ? new Date(selectedLog.opened_at).toLocaleString()
+                          : "Not opened yet"
+                      }
+                    />
+                    <DetailRow
+                      label={`Clicked (${selectedLog.click_count ?? 0})`}
+                      value={
+                        selectedLog.clicked_at
+                          ? new Date(selectedLog.clicked_at).toLocaleString()
+                          : "No clicks yet"
+                      }
+                    />
+                  </>
+                )}
 
                 {selectedLog.error && (
                   <div className="flex items-start gap-2.5 px-4 py-3 rounded-xl bg-red-500/10 text-red-600 dark:text-red-400 text-sm">

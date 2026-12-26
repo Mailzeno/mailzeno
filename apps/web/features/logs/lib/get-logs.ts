@@ -1,5 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
 
+const BASE_COLUMNS = "id, to_email, subject, html, error, status, created_at";
+const TRACKING_COLUMNS =
+  "tracking_enabled, opened_at, last_opened_at, open_count, clicked_at, last_clicked_at, click_count";
+
 export async function getLogs(userId: string, page = 1, status?: string) {
   const supabase = await createClient();
 
@@ -7,20 +11,27 @@ export async function getLogs(userId: string, page = 1, status?: string) {
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
 
-  let query = supabase
-    .from("emails_log")
-    .select("id, to_email, subject, html, error, status, created_at", {
-      count: "exact",
-    })
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false })
-    .range(from, to);
+  const runQuery = (columns: string) => {
+    let query = supabase
+      .from("emails_log")
+      .select(columns, { count: "exact" })
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .range(from, to);
+    if (status && status !== "all") {
+      query = query.eq("status", status);
+    }
+    return query;
+  };
 
-  if (status && status !== "all") {
-    query = query.eq("status", status);
+  // Tracking columns arrive with migration 0003; fall back gracefully
+  // until it has been applied.
+  let { data, count, error } = await runQuery(
+    `${BASE_COLUMNS}, ${TRACKING_COLUMNS}`,
+  );
+  if (error) {
+    ({ data, count } = await runQuery(BASE_COLUMNS));
   }
-
-  const { data, count } = await query;
 
   return {
     logs: data ?? [],

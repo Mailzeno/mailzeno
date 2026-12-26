@@ -74,7 +74,12 @@ const docMeta: Record<string, { title: string; description: string }> = {
     webhooks: {
         title: "Webhooks",
         description:
-            "Receive signed real-time notifications when emails are sent or fail to send.",
+            "Receive signed real-time notifications when emails are sent, fail, are opened, or are clicked.",
+    },
+    tracking: {
+        title: "Email Tracking",
+        description:
+            "Track email opens and clicks, follow sent to opened to clicked status, and receive email.opened and email.clicked webhooks.",
     },
     changelog: {
         title: "Changelog",

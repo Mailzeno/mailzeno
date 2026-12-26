@@ -1,5 +1,5 @@
 import { Card } from "@/components/ui/card";
-import { StatusBadge } from "./StatusBadge";
+import { StatusBadge, engagementStatus } from "./StatusBadge";
 import { Mail, Inbox } from "lucide-react";
 
 export function LogsTable({
@@ -67,7 +67,12 @@ export function LogsTable({
               </td>
 
               <td className="px-6 py-4">
-                <StatusBadge status={log.status} />
+                <StatusBadge status={engagementStatus(log)} />
+                {log.tracking_enabled && (
+                  <p className="text-xs text-muted-foreground mt-1.5 tabular-nums">
+                    {log.open_count ?? 0} opens · {log.click_count ?? 0} clicks
+                  </p>
+                )}
               </td>
 
               <td className="px-6 py-4 text-right text-muted-foreground text-xs whitespace-nowrap tabular-nums">

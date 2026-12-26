@@ -5,15 +5,21 @@ import { isIP } from "net";
 /**
  * Webhook delivery for email events.
  *
- * Currently emitted events are `email.sent` and `email.failed`, which are
- * the events MailZeno can observe directly when sending through a user's
- * SMTP account or connected Gmail account. Delivery, open, click, bounce
- * and complaint events are planned for a future release.
+ * Emitted events are `email.sent` and `email.failed`, observed directly
+ * when sending through a user's SMTP account or connected Gmail account,
+ * plus `email.opened` and `email.clicked` from open/click tracking (see
+ * tracking.service.ts). Delivery, bounce and complaint signals are not
+ * available from SMTP/Gmail sending and are not emitted.
  *
  * Dispatch is best-effort: a webhook failure must never fail an email send.
  */
 
-export const WEBHOOK_EVENTS = ["email.sent", "email.failed"] as const;
+export const WEBHOOK_EVENTS = [
+  "email.sent",
+  "email.failed",
+  "email.opened",
+  "email.clicked",
+] as const;
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
 export type WebhookEventType = WebhookEvent | "webhook.test";
 

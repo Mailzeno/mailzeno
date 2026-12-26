@@ -17,12 +17,23 @@ export async function GET() {
       );
     }
 
-    const { data, error } = await supabase
-      .from("emails_log")
-      .select("id, to_email, subject, status, created_at")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(50);
+    const runQuery = (columns: string) =>
+      supabase
+        .from("emails_log")
+        .select(columns)
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+    // Tracking columns arrive with migration 0003; fall back until applied.
+    let { data, error } = await runQuery(
+      "id, to_email, subject, status, created_at, tracking_enabled, opened_at, open_count, clicked_at, click_count",
+    );
+    if (error) {
+      ({ data, error } = await runQuery(
+        "id, to_email, subject, status, created_at",
+      ));
+    }
 
     if (error) {
       return NextResponse.json(

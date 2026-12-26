@@ -14,6 +14,8 @@ import { Check, Copy, Send, Trash2, Webhook } from "lucide-react";
 const EVENTS = [
   { value: "email.sent", label: "email.sent", hint: "Email accepted by your SMTP or Gmail account" },
   { value: "email.failed", label: "email.failed", hint: "Email could not be sent" },
+  { value: "email.opened", label: "email.opened", hint: "Recipient opened the email (tracking pixel)" },
+  { value: "email.clicked", label: "email.clicked", hint: "Recipient clicked a link in the email" },
 ] as const;
 
 interface WebhookItem {
