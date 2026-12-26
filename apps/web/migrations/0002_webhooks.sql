@@ -8,7 +8,7 @@ create extension if not exists pgcrypto;
 
 create table if not exists public.webhooks (
   id               uuid primary key default gen_random_uuid(),
-  user_id          text not null references auth."user"(id) on delete cascade,
+  user_id          uuid not null references auth.users(id) on delete cascade,
   url              text not null,
   secret_encrypted text not null,
   events           text[] not null default '{email.sent,email.failed}'
@@ -26,7 +26,7 @@ create index if not exists webhooks_user_enabled_idx
 create table if not exists public.webhook_deliveries (
   id              uuid primary key default gen_random_uuid(),
   webhook_id      uuid not null references public.webhooks(id) on delete cascade,
-  user_id         text not null references auth."user"(id) on delete cascade,
+  user_id         uuid not null references auth.users(id) on delete cascade,
   event           text not null,
   payload         jsonb not null default '{}'::jsonb,
   status          text not null default 'pending'
