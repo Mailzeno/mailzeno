@@ -1,12 +1,13 @@
 {
   "name": "web",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "private": true,
   "scripts": {
     "build": "next build",
     "dev": "next dev",
     "lint": "eslint .",
-    "start": "next start"
+    "start": "next start",
+    "test": "node --test lib/services/webhook.service.test.ts"
   },
   "dependencies": {
     "@aws-amplifygen3/auth-js": "^1.0.0",
