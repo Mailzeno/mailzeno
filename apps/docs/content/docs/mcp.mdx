@@ -1,0 +1,60 @@
+# MCP Server
+
+Connect AI agents to MailZeno with the official [Model Context Protocol](https://modelcontextprotocol.io) server, `@mailzeno/mcp`. Any MCP-compatible agent — Muse, Cursor, Claude Desktop, Claude Code, and others — can send email through your MailZeno account, using your own SMTP or Gmail-connected sender.
+
+## Tools
+
+| Tool | Description |
+| --- | --- |
+| `send_email` | Send an email with subject, HTML/text body and optional base64 attachments (max 5 files, 3 MB total). |
+| `send_template_email` | Send an email from a template saved in the dashboard, filling its `{{placeholders}}` with variables. |
+| `check_health` | Verify the MailZeno API is reachable. Sends nothing. |
+
+## Setup
+
+1. Create an API key in the [MailZeno dashboard](https://mailzeno.dev/dashboard).
+2. Add the server to your agent's MCP configuration:
+
+```json
+{
+  "mcpServers": {
+    "mailzeno": {
+      "command": "npx",
+      "args": ["-y", "@mailzeno/mcp"],
+      "env": {
+        "MAILZENO_API_KEY": "your-mailzeno-api-key"
+      }
+    }
+  }
+}
+```
+
+### Muse
+
+Add the configuration above to your Muse MCP settings, then ask Muse to send an email — for example, "Send a welcome email to asha@example.com from hello@acme.com".
+
+### Cursor
+
+Add the configuration above to `.cursor/mcp.json` in your project, or under Cursor Settings → MCP.
+
+### Claude Desktop and Claude Code
+
+Add the configuration above to your Claude MCP configuration. With Claude Code you can also run:
+
+```bash
+MAILZENO_API_KEY=your-mailzeno-api-key claude mcp add mailzeno -- npx -y @mailzeno/mcp
+```
+
+## Configuration
+
+| Environment variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `MAILZENO_API_KEY` | Yes | — | Your MailZeno API key. |
+| `MAILZENO_BASE_URL` | No | `https://mailzeno.dev` | MailZeno API base URL, for example for a self-hosted deployment. |
+
+## Requirements
+
+- Node.js 18 or newer.
+- A MailZeno account with a connected SMTP or Gmail sender.
+
+The MCP server talks to the same public API documented in the [API Reference](/api-reference), so rate limits and error codes apply exactly as they do for API requests. Your API key stays on your machine — the server runs locally and only calls the MailZeno API.
