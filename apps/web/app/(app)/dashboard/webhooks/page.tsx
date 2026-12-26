@@ -163,7 +163,7 @@ export default function WebhooksPage() {
 
         <div className="mb-8 sm:mb-10">
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight flex items-center gap-2.5">
-            <Webhook className="h-7 w-7" /> Webhooks
+             Webhooks
           </h1>
           <p className="text-muted-foreground text-sm sm:text-base max-w-xl mt-1">
             Get a signed HTTP POST to your server whenever an email is sent or
