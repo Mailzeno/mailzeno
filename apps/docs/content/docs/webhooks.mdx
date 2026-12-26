@@ -10,13 +10,13 @@ logs.
 | --- | --- |
 | `email.sent` | Email was accepted by your SMTP account or connected Gmail account |
 | `email.failed` | Email could not be sent |
+| `email.opened` | Recipient opened the email (see [Email Tracking](/tracking)) |
+| `email.clicked` | Recipient clicked a link in the email |
 | `webhook.test` | Test ping sent from the dashboard |
 
-Delivery, open, click, bounce and complaint events
-(`email.delivered`, `email.opened`, `email.clicked`, `email.bounced`,
-`email.complained`) are planned for a future release. They are not emitted
-yet, because MailZeno sends through your own SMTP or Gmail account and does
-not receive those signals back today.
+Delivery, bounce and complaint events (`email.delivered`, `email.bounced`,
+`email.complained`) are not emitted: MailZeno sends through your own SMTP
+or Gmail account and does not receive those signals back.
 
 ## Set up a webhook
 
@@ -62,8 +62,10 @@ Every delivery is a JSON POST with this shape:
 ```
 
 For `email.failed`, `status` is `"failed"`, `message_id` is `null`, and an
-`error` field describes the failure in general terms. Email bodies are never
-included in webhook payloads.
+`error` field describes the failure in general terms. `email.opened` adds
+`opened_at` and `open_count`; `email.clicked` adds `clicked_at`,
+`click_count` and the clicked `url`. Email bodies are never included in
+webhook payloads.
 
 Each request also carries these headers:
 
@@ -116,7 +118,8 @@ app.post(
     if (!ok) return res.status(400).send("Invalid signature");
 
     const event = JSON.parse(rawBody);
-    // Handle event.type: "email.sent" | "email.failed" | "webhook.test"
+    // Handle event.type: "email.sent" | "email.failed" | "email.opened"
+    // | "email.clicked" | "webhook.test"
     res.status(200).send("ok");
   },
 );

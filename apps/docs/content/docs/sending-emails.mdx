@@ -84,6 +84,13 @@ await mz.emails.send({
 You must provide either `html` + `subject` OR a `templateKey`/`templateId`. Not both. The SDK enforces this at the type level.
 </Callout>
 
+## Open and click tracking
+
+HTML email is tracked by default: Dashboard → Logs shows sent → opened →
+clicked status, and `email.opened` / `email.clicked` webhooks fire in real
+time. Pass `"tracking": false` in the API request to opt out for a single
+email. See [Email Tracking](/tracking) for details and accuracy notes.
+
 ## Idempotency
 
 Prevent duplicate emails by including an idempotency key. If Mailzeno receives a request with the same key, it recognizes it as a duplicate and prevents re-sending.

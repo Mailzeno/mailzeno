@@ -3,6 +3,13 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { createEncryptionService } from "@/lib/encryption";
 import { PLAN_CONFIG } from "@/lib/plans";
 import { scheduleWebhookEvent } from "@/lib/services/webhook.service";
+import {
+  applyTrackingToHtml,
+  generateTrackingToken,
+  hashTrackingToken,
+  normalizeTracking,
+  type TrackingInput,
+} from "@/lib/services/tracking.service";
 
 interface SendEmailInput {
   userId: string;
@@ -17,6 +24,8 @@ interface SendEmailInput {
   templateKey?: string;
   variables?: Record<string, string>;
   attachments?: EmailAttachment[];
+  /** Open/click tracking for HTML email. On by default; pass false to opt out. */
+  tracking?: TrackingInput;
 }
 
 export interface EmailAttachment {
@@ -303,6 +312,8 @@ export async function sendEmailService(input: SendEmailInput) {
   // Captured for webhook payloads once known; never includes the email body.
   let webhookFrom: string | null = null;
   let webhookSubject: string | null = input.subject ?? null;
+  // Set when a tracked send pre-creates its log row (see below).
+  let trackingLogId: string | null = null;
 
   try {
     // Get SMTP config and validate ownership
@@ -432,6 +443,53 @@ export async function sendEmailService(input: SendEmailInput) {
     webhookSubject = finalSubject;
     const oauthSecret = parseGoogleOAuthSecret(decryptedPassword);
 
+    // Open/click tracking (HTML email only; text-only sends are untouched).
+    // The log row is created before sending so an immediate open/click can
+    // be recorded. If the tracking columns are not available yet (migration
+    // pending), the email is sent untracked rather than failing.
+    const tracking = normalizeTracking(input.tracking);
+    let htmlToSend = finalHtml;
+    const now = new Date();
+    const retentionExpiresAt = new Date(
+      now.getTime() + plan.retentionDays * 24 * 60 * 60 * 1000,
+    );
+    const safeHtml =
+      finalHtml && finalHtml.length > MAX_HTML_SIZE
+        ? finalHtml.slice(0, MAX_HTML_SIZE)
+        : finalHtml;
+
+    if (finalHtml && (tracking.opens || tracking.clicks)) {
+      const token = generateTrackingToken();
+      const { data: logRow, error: logError } = await supabase
+        .from("emails_log")
+        .insert({
+          user_id: input.userId,
+          smtp_id: smtp.id,
+          to_email: Array.isArray(input.to) ? input.to.join(",") : input.to,
+          subject: finalSubject,
+          // Store the original HTML, not the tracked copy, so dashboard
+          // previews never fire the tracking pixel.
+          html: safeHtml ?? null,
+          html_size: finalHtml.length,
+          status: "pending",
+          error: null,
+          message_id: null,
+          retention_expires_at: retentionExpiresAt.toISOString(),
+          tracking_token_hash: hashTrackingToken(token),
+          tracking_enabled: true,
+        })
+        .select("id")
+        .single();
+      if (!logError && logRow) {
+        trackingLogId = logRow.id;
+        htmlToSend = applyTrackingToHtml({
+          html: finalHtml,
+          token,
+          options: tracking,
+        });
+      }
+    }
+
     let result:
       | {
           messageId: string;
@@ -447,7 +505,7 @@ export async function sendEmailService(input: SendEmailInput) {
         from,
         to: input.to,
         subject: finalSubject,
-        html: finalHtml,
+        html: htmlToSend,
         text: input.text,
         attachments: input.attachments,
       });
@@ -466,38 +524,33 @@ export async function sendEmailService(input: SendEmailInput) {
         from,
         to: input.to,
         subject: finalSubject,
-        html: finalHtml,
+        html: htmlToSend,
         text: input.text,
         attachments: input.attachments,
       });
     }
 
-    // Log the email with retention policy
-    const safeHtml =
-      finalHtml && finalHtml.length > MAX_HTML_SIZE
-        ? finalHtml.slice(0, MAX_HTML_SIZE)
-        : finalHtml;
-
-    const now = new Date();
-
-    const retentionDays = plan.retentionDays;
-
-    const retentionExpiresAt = new Date(
-      now.getTime() + retentionDays * 24 * 60 * 60 * 1000,
-    );
-
-    await supabase.from("emails_log").insert({
-      user_id: input.userId,
-      smtp_id: smtp.id,
-      to_email: Array.isArray(input.to) ? input.to.join(",") : input.to,
-      subject: finalSubject,
-      html: safeHtml ?? null,
-      html_size: finalHtml ? finalHtml.length : 0,
-      status: "sent",
-      error: null,
-      message_id: result.messageId,
-      retention_expires_at: retentionExpiresAt.toISOString(),
-    });
+    // Log the email with retention policy. Tracked sends already created
+    // their row before sending; update it with the final status.
+    if (trackingLogId) {
+      await supabase
+        .from("emails_log")
+        .update({ status: "sent", message_id: result.messageId })
+        .eq("id", trackingLogId);
+    } else {
+      await supabase.from("emails_log").insert({
+        user_id: input.userId,
+        smtp_id: smtp.id,
+        to_email: Array.isArray(input.to) ? input.to.join(",") : input.to,
+        subject: finalSubject,
+        html: safeHtml ?? null,
+        html_size: finalHtml ? finalHtml.length : 0,
+        status: "sent",
+        error: null,
+        message_id: result.messageId,
+        retention_expires_at: retentionExpiresAt.toISOString(),
+      });
+    }
 
     scheduleWebhookEvent({
       userId: input.userId,
@@ -517,6 +570,14 @@ export async function sendEmailService(input: SendEmailInput) {
     };
   } catch (err: any) {
     console.error("[EMAIL SEND ERROR]", err);
+
+    if (trackingLogId) {
+      await supabase
+        .from("emails_log")
+        .update({ status: "failed", error: "Email sending failed" })
+        .eq("id", trackingLogId)
+        .then(undefined, () => undefined);
+    }
 
     scheduleWebhookEvent({
       userId: input.userId,

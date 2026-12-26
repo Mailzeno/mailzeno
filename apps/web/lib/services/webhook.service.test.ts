@@ -56,7 +56,8 @@ test("validateWebhookEvents only allows emitted events", () => {
   assert.equal(validateWebhookEvents(["email.sent"]), null);
   assert.equal(validateWebhookEvents(["email.sent", "email.failed"]), null);
   assert.match(validateWebhookEvents([])!, /at least one/);
-  assert.match(validateWebhookEvents(["email.opened"])!, /Unsupported/);
+  assert.equal(validateWebhookEvents(["email.opened", "email.clicked"]), null);
+  assert.match(validateWebhookEvents(["email.delivered"])!, /Unsupported/);
   assert.match(validateWebhookEvents("email.sent")!, /at least one/);
 });
 

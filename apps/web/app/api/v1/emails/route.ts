@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { sendEmailService } from "@/lib/services/email.service";
 import { hashApiKey } from "@/lib/security/api-key";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { validateTrackingInput } from "@/lib/services/tracking.service";
 import crypto from "crypto";
 
 
@@ -102,6 +103,7 @@ export async function POST(req: NextRequest) {
       templateKey,
       variables,
       attachments,
+      tracking,
     } = body;
 
     if (!from || !to) {
@@ -121,6 +123,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const trackingError = validateTrackingInput(tracking);
+    if (trackingError) {
+      return NextResponse.json(
+        { error: trackingError, code: "invalid_tracking" },
+        { status: 400, headers: rateHeaders },
+      );
+    }
+
     // Send Infra
 
     const result = await sendEmailService({
@@ -135,6 +145,7 @@ export async function POST(req: NextRequest) {
       templateKey,
       variables,
       attachments,
+      tracking,
       plan,
     });
 
