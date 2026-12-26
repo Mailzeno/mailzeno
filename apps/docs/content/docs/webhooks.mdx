@@ -1,60 +1,143 @@
 # Webhooks
 
-<span className="inline-flex items-center gap-1.5 py-0.5 px-2 text-xs font-semibold rounded-full font-mono tracking-wide bg-accent-muted text-warning border border-border-accent mb-6">Coming Soon</span>
+Webhooks send a signed HTTP POST to your server whenever an email event
+occurs, so your application can react in real time instead of polling the
+logs.
 
-Webhooks will allow you to receive real-time notifications when email events occur — such as delivery, opens, clicks, bounces, and complaints.
+## Available events
 
-<Callout type="info" title="Under development">
-Webhooks are currently under active development and will be available in a future release. This page will be updated with full documentation when the feature launches.
-</Callout>
+| Event | Description |
+| --- | --- |
+| `email.sent` | Email was accepted by your SMTP account or connected Gmail account |
+| `email.failed` | Email could not be sent |
+| `webhook.test` | Test ping sent from the dashboard |
 
-## Planned events
+Delivery, open, click, bounce and complaint events
+(`email.delivered`, `email.opened`, `email.clicked`, `email.bounced`,
+`email.complained`) are planned for a future release. They are not emitted
+yet, because MailZeno sends through your own SMTP or Gmail account and does
+not receive those signals back today.
 
-The following webhook events are planned for the initial release:
+## Set up a webhook
 
-<table>
-  <thead>
-    <tr>
-      <th>Event</th>
-      <th>Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><code>email.sent</code></td>
-      <td>Email was accepted and queued for delivery</td>
-    </tr>
-    <tr>
-      <td><code>email.delivered</code></td>
-      <td>Email was successfully delivered to the recipient</td>
-    </tr>
-    <tr>
-      <td><code>email.opened</code></td>
-      <td>Recipient opened the email</td>
-    </tr>
-    <tr>
-      <td><code>email.clicked</code></td>
-      <td>Recipient clicked a link in the email</td>
-    </tr>
-    <tr>
-      <td><code>email.bounced</code></td>
-      <td>Email bounced (hard or soft)</td>
-    </tr>
-    <tr>
-      <td><code>email.complained</code></td>
-      <td>Recipient marked the email as spam</td>
-    </tr>
-  </tbody>
-</table>
+1. Open **Dashboard → Webhooks**.
+2. Enter your endpoint URL. It must be a public `https` URL.
+3. Choose the events you want to receive and select **Add webhook**.
+4. Copy the signing secret shown after creation. It is shown only once —
+   store it with your other application secrets.
+5. Select **Test** on the webhook to send a signed `webhook.test` ping and
+   confirm your endpoint receives it.
 
-## Planned features
+You can create up to 10 webhooks. Each webhook can be disabled, re-enabled
+or deleted from the same page. You can also manage webhooks through the API:
 
-- HMAC signature verification for security
-- Configurable retry policy for failed webhook deliveries
-- Event filtering — subscribe only to events you care about
-- Webhook logs in the dashboard
-- Test mode for development
+```http
+GET    /api/webhooks
+POST   /api/webhooks            { "url": "https://your-app.com/hooks", "events": ["email.sent"] }
+PATCH  /api/webhooks/{id}       { "enabled": false }
+DELETE /api/webhooks/{id}
+POST   /api/webhooks/{id}/test
+```
 
-## Stay updated
+These endpoints use your dashboard session. The signing secret is returned
+only in the `POST /api/webhooks` response, at creation time.
 
-Check the [Changelog](/changelog) for announcements when webhooks become available.
+## Payload
+
+Every delivery is a JSON POST with this shape:
+
+```json
+{
+  "id": "evt_9f2c1ab4e5d6478aa1b2c3d4e5f60718",
+  "type": "email.sent",
+  "created_at": "2026-12-26T16:00:00.000Z",
+  "data": {
+    "message_id": "<abc123@mail.example.com>",
+    "from": "Acme <hello@acme.com>",
+    "to": ["user@example.com"],
+    "subject": "Your receipt",
+    "status": "sent"
+  }
+}
+```
+
+For `email.failed`, `status` is `"failed"`, `message_id` is `null`, and an
+`error` field describes the failure in general terms. Email bodies are never
+included in webhook payloads.
+
+Each request also carries these headers:
+
+| Header | Description |
+| --- | --- |
+| `X-MailZeno-Event` | Event type, for example `email.sent` |
+| `X-MailZeno-Delivery` | Unique ID for this delivery |
+| `X-MailZeno-Signature` | `t=<unix seconds>,v1=<hex HMAC-SHA256>` |
+
+## Verify the signature
+
+Always verify `X-MailZeno-Signature` before trusting a payload. The
+signature is an HMAC-SHA256 of `"<timestamp>.<raw request body>"` using your
+signing secret. Verify against the raw body, not a re-serialized object,
+and reject timestamps that are more than a few minutes old.
+
+```js
+import crypto from "crypto";
+
+function verifyMailZenoWebhook(secret, rawBody, signatureHeader) {
+  const parts = Object.fromEntries(
+    signatureHeader.split(",").map((part) => part.trim().split("=")),
+  );
+  const timestamp = Number(parts.t);
+  if (!timestamp || !parts.v1) return false;
+  if (Math.abs(Date.now() / 1000 - timestamp) > 300) return false;
+
+  const expected = crypto
+    .createHmac("sha256", secret)
+    .update(`${timestamp}.${rawBody}`)
+    .digest();
+  const actual = Buffer.from(parts.v1, "hex");
+  return (
+    actual.length === expected.length &&
+    crypto.timingSafeEqual(actual, expected)
+  );
+}
+
+// Express example — note the raw body parser for this route
+app.post(
+  "/webhooks/mailzeno",
+  express.raw({ type: "application/json" }),
+  (req, res) => {
+    const rawBody = req.body.toString("utf8");
+    const ok = verifyMailZenoWebhook(
+      process.env.MAILZENO_WEBHOOK_SECRET,
+      rawBody,
+      req.get("X-MailZeno-Signature") ?? "",
+    );
+    if (!ok) return res.status(400).send("Invalid signature");
+
+    const event = JSON.parse(rawBody);
+    // Handle event.type: "email.sent" | "email.failed" | "webhook.test"
+    res.status(200).send("ok");
+  },
+);
+```
+
+## Retries and timeouts
+
+Your endpoint should respond with a `2xx` status within 3 seconds.
+MailZeno retries a delivery up to 3 attempts with backoff when your
+endpoint times out, cannot be reached, or responds with a `5xx` status.
+`4xx` responses are not retried. Redirects are not followed.
+
+Because a delivery can be retried, handle events idempotently — the
+payload `id` stays the same across retries of the same event.
+
+## Security notes
+
+- Endpoint URLs must use `https` and point to a public host. URLs with
+  embedded credentials, and hosts that resolve to private or local
+  addresses, are rejected.
+- Signing secrets are stored encrypted and shown only once, at creation.
+  If a secret is exposed, delete the webhook and create a new one.
+- Treat payload data as untrusted input in your handler, even after
+  signature verification.

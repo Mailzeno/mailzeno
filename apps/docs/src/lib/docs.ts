@@ -39,7 +39,7 @@ export const navigation: NavSection[] = [
     {
         title: "More",
         items: [
-            { title: "Webhooks", href: "/webhooks", badge: "Soon" },
+            { title: "Webhooks", href: "/webhooks" },
             { title: "Changelog", href: "/changelog" },
         ],
     },

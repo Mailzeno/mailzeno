@@ -2,6 +2,12 @@
 
 Track the latest updates, new features, and improvements to MailZeno.
 
+## Web app v0.7.0 — 26 December 2026
+
+### Added
+
+- **Webhooks** — receive a signed HTTP POST to your server when an email is sent (`email.sent`) or fails to send (`email.failed`). Manage endpoints from the new Dashboard → Webhooks page or the `/api/webhooks` API, send a test ping, and verify deliveries with the `X-MailZeno-Signature` HMAC header. Failed deliveries are retried with backoff and recorded in delivery logs. Delivery, open, click, bounce and complaint events are planned for a future release. See the [Webhooks](/webhooks) documentation.
+
 ## Web app v0.6.2 — 24 December 2026
 
 ### Changed

@@ -9,7 +9,8 @@ import {
   Settings,
   Shield,
   Key,
-  FileInput
+  FileInput,
+  Webhook
 } from "lucide-react";
 
 const mainNav = [
@@ -30,7 +31,8 @@ const analyticsNav = [
 ];
 
 const systemNav = [
-  { name: "API Keys", href: "/dashboard/api", icon: Key }, 
+  { name: "API Keys", href: "/dashboard/api", icon: Key },
+  { name: "Webhooks", href: "/dashboard/webhooks", icon: Webhook },
   { name: "Settings", href: "/dashboard/settings", icon: Settings },
   { name: "Security", href: "/dashboard/security", icon: Shield },
 ];

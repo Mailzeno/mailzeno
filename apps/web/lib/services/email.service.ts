@@ -2,6 +2,7 @@ import { sendEmail, SMTPConfig } from "@mailzeno/core";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { createEncryptionService } from "@/lib/encryption";
 import { PLAN_CONFIG } from "@/lib/plans";
+import { scheduleWebhookEvent } from "@/lib/services/webhook.service";
 
 interface SendEmailInput {
   userId: string;
@@ -299,6 +300,9 @@ async function sendViaGmailApi(params: {
 
 export async function sendEmailService(input: SendEmailInput) {
   const supabase = supabaseAdmin;
+  // Captured for webhook payloads once known; never includes the email body.
+  let webhookFrom: string | null = null;
+  let webhookSubject: string | null = input.subject ?? null;
 
   try {
     // Get SMTP config and validate ownership
@@ -424,6 +428,8 @@ export async function sendEmailService(input: SendEmailInput) {
     );
 
     const from = `${smtp.from_name || "MailZeno"} <${smtp.username}>`;
+    webhookFrom = from;
+    webhookSubject = finalSubject;
     const oauthSecret = parseGoogleOAuthSecret(decryptedPassword);
 
     let result:
@@ -493,12 +499,37 @@ export async function sendEmailService(input: SendEmailInput) {
       retention_expires_at: retentionExpiresAt.toISOString(),
     });
 
+    scheduleWebhookEvent({
+      userId: input.userId,
+      type: "email.sent",
+      data: {
+        message_id: result.messageId,
+        from,
+        to: Array.isArray(input.to) ? input.to : [input.to],
+        subject: finalSubject,
+        status: "sent",
+      },
+    });
+
     return {
       success: true,
       data: result,
     };
   } catch (err: any) {
     console.error("[EMAIL SEND ERROR]", err);
+
+    scheduleWebhookEvent({
+      userId: input.userId,
+      type: "email.failed",
+      data: {
+        message_id: null,
+        from: webhookFrom,
+        to: Array.isArray(input.to) ? input.to : [input.to],
+        subject: webhookSubject,
+        status: "failed",
+        error: "Email sending failed",
+      },
+    });
 
     return {
       success: false,
