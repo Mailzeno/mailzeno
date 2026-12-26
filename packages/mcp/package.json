@@ -1,0 +1,53 @@
+{
+  "bin": {
+    "mailzeno-mcp": "./dist/index.js"
+  },
+  "bugs": {
+    "url": "https://github.com/Mailzeno/mailzeno/issues"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^3.25.76"
+  },
+  "description": "Official MailZeno MCP server \u2014 connect AI agents to MailZeno to send email through your own SMTP",
+  "devDependencies": {
+    "@types/node": "^22.19.11",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "homepage": "https://docs.mailzeno.dev/mcp",
+  "keywords": [
+    "mailzeno",
+    "mcp",
+    "model-context-protocol",
+    "email",
+    "smtp",
+    "ai-agents",
+    "transactional-email"
+  ],
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "name": "@mailzeno/mcp",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "directory": "packages/mcp",
+    "type": "git",
+    "url": "https://github.com/Mailzeno/mailzeno.git"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "test": "npm run build && node --test test/mcp.test.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

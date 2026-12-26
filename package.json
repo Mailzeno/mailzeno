@@ -10,9 +10,9 @@
     "dev:docs": "npm run dev --prefix apps/docs",
     "build": "npm run build --prefix apps/web",
     "build:docs": "npm run build --prefix apps/docs",
-    "build:packages": "npm run build --prefix packages/core && npm run build --prefix packages/client",
+    "build:packages": "npm run build --prefix packages/core && npm run build --prefix packages/client && npm run build --prefix packages/mcp",
     "lint": "npm run lint --prefix apps/web && npm run lint --prefix apps/docs",
-    "typecheck": "npm exec --prefix packages/core -- tsc --noEmit && npm exec --prefix packages/client -- tsc --noEmit",
-    "test": "npm test --prefix packages/core --if-present && npm test --prefix packages/client --if-present"
+    "typecheck": "npm exec --prefix packages/core -- tsc --noEmit && npm exec --prefix packages/client -- tsc --noEmit && npm exec --prefix packages/mcp -- tsc --noEmit",
+    "test": "npm test --prefix packages/core --if-present && npm test --prefix packages/client --if-present && npm test --prefix packages/mcp --if-present"
   }
 }

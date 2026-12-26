@@ -25,6 +25,7 @@ export const navigation: NavSection[] = [
             { title: "Templates", href: "/templates" },
             { title: " Forms", href: "/forms", badge: "New" },
             { title: "SDK Usage", href: "/sdk" },
+            { title: "MCP Server", href: "/mcp", badge: "New" },
         ],
     },
     {
