@@ -11,7 +11,6 @@ import {
   SiPython,
   SiGo,
   SiPhp,
-  SiOpenjdk,
   SiVercel,
   SiAmazon,
   SiCloudflare,
@@ -28,7 +27,7 @@ const iconMap: Record<string, any> = {
   python: SiPython,
   go: SiGo,
   php: SiPhp,
-  java: SiOpenjdk,
+  java: Zap,
   serverless: Zap,
 };
 
