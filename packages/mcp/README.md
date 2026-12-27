@@ -51,7 +51,7 @@ with `MAILZENO_API_KEY` set in the environment).
 | Environment variable | Required | Default | Description |
 | --- | --- | --- | --- |
 | `MAILZENO_API_KEY` | Yes | — | Your MailZeno API key. |
-| `MAILZENO_BASE_URL` | No | `https://mailzeno.dev` | MailZeno API base URL, e.g. for a self-hosted deployment. |
+| `MAILZENO_BASE_URL` | No | `https://api.mailzeno.dev` | MailZeno API base URL, e.g. for a self-hosted deployment. |
 
 ## Requirements
 

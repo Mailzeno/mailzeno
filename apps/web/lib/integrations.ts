@@ -41,7 +41,7 @@ await mz.emails.send({
       default: `import requests
 
 response = requests.post(
-  "https://mailzeno.dev/v1/emails",
+  "https://api.mailzeno.dev/v1/emails",
   headers={
     "Authorization": "Bearer mz_api_xxxxxxxx",
     "Content-Type": "application/json"
@@ -80,7 +80,7 @@ func main() {
 
   req, _ := http.NewRequest(
     "POST",
-    "https://mailzeno.dev/v1/emails",
+    "https://api.mailzeno.dev/v1/emails",
     bytes.NewBuffer(payload),
   )
 
@@ -143,7 +143,7 @@ export const handler = async () => {
           label: "Cloudflare Workers",
           snippet: `export default {
   async fetch(request, env) {
-    await fetch("https://mailzeno.dev/v1/emails", {
+    await fetch("https://api.mailzeno.dev/v1/emails", {
       method: "POST",
       headers: {
         "Authorization": "Bearer " + env.MZ_API_KEY,
