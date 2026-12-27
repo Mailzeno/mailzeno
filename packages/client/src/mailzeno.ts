@@ -26,7 +26,7 @@ export class MailZeno {
     }
 
     this.apiKey = apiKey;
-    this.baseUrl = (options?.baseUrl || "https://api.mailzeno.dev").replace(
+    this.baseUrl = (options?.baseUrl || "https://mailzeno.dev").replace(
       /\/+$/,
       "",
     );
