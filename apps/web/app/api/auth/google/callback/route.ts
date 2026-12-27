@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { sendWelcomeEmail } from "@/lib/services/system-email.service";
 import {
   GOOGLE_LOGIN_COOKIE,
   GOOGLE_LOGIN_MAX_AGE_MS,
@@ -117,7 +118,7 @@ export async function GET(req: NextRequest) {
   // Create the Supabase user if this email is new. If the email already
   // exists (e.g. signed up with GitHub or password), createUser errors and
   // we simply sign that same user in below — no duplicate account.
-  await supabaseAdmin.auth.admin.createUser({
+  const { data: createdUser } = await supabaseAdmin.auth.admin.createUser({
     email,
     email_confirm: true,
     user_metadata: {
@@ -128,6 +129,15 @@ export async function GET(req: NextRequest) {
       google_sub: profile.sub,
     },
   });
+
+  if (createdUser?.user) {
+    // New account: one-time welcome email (de-duplicated server-side).
+    await sendWelcomeEmail({
+      id: createdUser.user.id,
+      email,
+      name: profile.name,
+    }).catch(() => {});
+  }
 
   // Mint a one-time magic-link token for this user and redeem it
   // server-side, so the browser gets a normal Supabase session cookie

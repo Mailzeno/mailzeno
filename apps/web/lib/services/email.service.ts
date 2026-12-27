@@ -4,6 +4,10 @@ import { createEncryptionService } from "@/lib/encryption";
 import { PLAN_CONFIG } from "@/lib/plans";
 import { scheduleWebhookEvent } from "@/lib/services/webhook.service";
 import {
+  limitWarningDue,
+  sendUsageLimitWarning,
+} from "@/lib/services/system-email.service";
+import {
   applyTrackingToHtml,
   generateTrackingToken,
   hashTrackingToken,
@@ -430,6 +434,36 @@ export async function sendEmailService(input: SendEmailInput) {
         error: "Daily email limit reached",
       };
     }
+
+    // Usage alert once per day when crossing 80% of the daily limit.
+    // Fire-and-forget: never block or fail the send itself.
+    void (async () => {
+      try {
+        const today = new Date().toISOString().slice(0, 10);
+        const { data: usage } = await supabase
+          .from("daily_usage")
+          .select("count")
+          .eq("user_id", input.userId)
+          .eq("usage_date", today)
+          .maybeSingle();
+        if (!usage || !limitWarningDue(usage.count, plan.dailyLimit)) return;
+        const { data: userData } =
+          await supabaseAdmin.auth.admin.getUserById(input.userId);
+        const email = userData?.user?.email;
+        if (!email) return;
+        await sendUsageLimitWarning({
+          userId: input.userId,
+          email,
+          name:
+            (userData.user.user_metadata?.full_name as string | undefined) ||
+            (userData.user.user_metadata?.name as string | undefined),
+          used: usage.count,
+          dailyLimit: plan.dailyLimit,
+        });
+      } catch {
+        // Alerting must never affect sending.
+      }
+    })();
 
     // Decrypt SMTP password
 

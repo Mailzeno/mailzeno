@@ -1,11 +1,14 @@
 "use client";
 
-import { useMemo, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { TEMPLATE_CATEGORIES } from "@/config/templateCategories";
 import { Template } from "@/types/template";
-import { starterTemplates } from "@/lib/templates/starter-templates";
+import {
+  fetchStarterTemplates,
+  type StarterTemplate,
+} from "@/lib/templates/starter-templates";
 import { StarterCard } from "./StarterCard";
 
 interface Props {
@@ -42,8 +45,19 @@ export function StarterSection({ search, onDuplicate, onPreview }: Props) {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
+  const [starterTemplates, setStarterTemplates] = useState<StarterTemplate[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    fetchStarterTemplates().then((data) => {
+      if (!cancelled) setStarterTemplates(data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const filteredStarter = useMemo(() => {
-    return starterTemplates.filter((t: Template) => {
+    return starterTemplates.filter((t) => {
       const matchesSearch = `${t.name} ${t.subject}`
         .toLowerCase()
         .includes(search.toLowerCase());
@@ -51,7 +65,7 @@ export function StarterSection({ search, onDuplicate, onPreview }: Props) {
         activeCategory === "all" || t.category === activeCategory;
       return matchesSearch && matchesCategory;
     });
-  }, [search, activeCategory]);
+  }, [search, activeCategory, starterTemplates]);
 
   const totalSlides = Math.ceil(filteredStarter.length / itemsPerSlide);
 
@@ -164,7 +178,7 @@ export function StarterSection({ search, onDuplicate, onPreview }: Props) {
                   )
                   .map((template) => (
                     <StarterCard
-                      key={template.id}
+                      key={template.slug}
                       template={template}
                       onDuplicate={onDuplicate}
                       onPreview={onPreview}
