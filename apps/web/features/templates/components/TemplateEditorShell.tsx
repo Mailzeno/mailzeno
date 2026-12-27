@@ -33,7 +33,7 @@ import RichEditor from "@/components/editor/RichEditor";
 import { Button } from "@/components/ui/button";
 import PreviewTabs from "@/components/dashboard/PreviewTabs";
 import { useSearchParams } from "next/navigation";
-import { starterTemplates } from "@/lib/templates/starter-templates";
+import { fetchStarterTemplates } from "@/lib/templates/starter-templates";
 import { BackButton } from "@/components/ui/back-button";
 
 interface TemplateEditorShellProps {
@@ -208,12 +208,21 @@ export default function TemplateEditorShell({
   /* ═══ Starter Prefill ═══ */
   useEffect(() => {
     if (mode !== "create" || !starterId) return;
-    const starter = starterTemplates.find((t) => t.id === starterId);
-    if (!starter) return;
-    setName(starter.name + " (Copy)");
-    setSubject(starter.subject);
-    setBody(starter.body);
-    router.replace("/dashboard/templates/new", { scroll: false });
+    let cancelled = false;
+    fetchStarterTemplates().then((templates) => {
+      if (cancelled) return;
+      const starter = templates.find(
+        (t) => t.id === starterId || t.slug === starterId,
+      );
+      if (!starter) return;
+      setName(starter.name + " (Copy)");
+      setSubject(starter.subject);
+      setBody(starter.body);
+      router.replace("/dashboard/templates/new", { scroll: false });
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [mode, starterId, router]);
 
   /* ═══ Save ═══ */

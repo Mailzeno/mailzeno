@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -41,11 +41,17 @@ export default function SignupPage() {
       },
     });
   }
+  const welcomeRequested = useRef(false);
   useEffect(() => {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (session) {
+        // One-time welcome email (de-duplicated server-side).
+        if (!welcomeRequested.current) {
+          welcomeRequested.current = true;
+          fetch("/api/auth/welcome", { method: "POST" }).catch(() => {});
+        }
         router.push(redirectTo);
       }
     });
