@@ -55,17 +55,6 @@ result = client.emails.send(
 print(result.message_id)`,
     },
   },
-  json={
-    "from": "hello@yourapp.com",
-    "to": "user@example.com",
-    "subject": "Welcome 👋",
-    "html": "<strong>Hello world</strong>"
-  }
-)
-
-print(response.json())`,
-    },
-  },
 
   {
     id: "go",
