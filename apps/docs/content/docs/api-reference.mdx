@@ -4,7 +4,7 @@ Mailzeno exposes a versioned REST API for sending transactional emails through y
 
 The base URL for all API requests is:
 
-<EndpointUrl method="GET" path="https://api.mailzeno.dev" />
+<EndpointUrl method="GET" path="https://mailzeno.dev" />
 
 ## Authentication
 
@@ -156,7 +156,7 @@ Add an `attachments` array to send files or photos with the email. `content` is 
 ### Example request
 
 <CodeBlock language="bash" title="cURL">
-{`curl -X POST https://api.mailzeno.dev/v1/emails \\
+{`curl -X POST https://mailzeno.dev/v1/emails \\
   -H "Authorization: Bearer mz_api_your_api_key" \\
   -H "Content-Type: application/json" \\
   -d '{

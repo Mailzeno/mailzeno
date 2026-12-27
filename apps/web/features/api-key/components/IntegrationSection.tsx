@@ -14,7 +14,7 @@ import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism"
 export function IntegrationSection() {
   const [tab, setTab] = useState<"curl" | "node">("curl")
 
-  const curlSnippet = `curl -X POST https://api.mailzeno.dev/v1/emails \\
+  const curlSnippet = `curl -X POST https://mailzeno.dev/v1/emails \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
