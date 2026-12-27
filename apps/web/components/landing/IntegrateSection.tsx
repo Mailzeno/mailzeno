@@ -10,7 +10,6 @@ import {
   SiNodedotjs,
   SiPython,
   SiGo,
-  SiPhp,
   SiVercel,
   SiAmazon,
   SiCloudflare,
@@ -26,7 +25,7 @@ const iconMap: Record<string, any> = {
   node: SiNodedotjs,
   python: SiPython,
   go: SiGo,
-  php: SiPhp,
+  php: Zap,
   java: Zap,
   serverless: Zap,
 };
