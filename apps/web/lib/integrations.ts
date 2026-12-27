@@ -20,7 +20,8 @@ export const integrations: Integration[] = [
     type: "sdk",
     install: "npm install @mailzeno/client",
     code: {
-      default: `import MailZeno from "@mailzeno/client";
+      default: `// npm install @mailzeno/client
+import MailZeno from "@mailzeno/client";
 
 const mz = new MailZeno("mz_api_xxxxxxxx");
 
@@ -37,14 +38,22 @@ await mz.emails.send({
     id: "python",
     label: "Python",
     type: "sdk",
+    install: "pip install mailzeno",
     code: {
-      default: `import requests
+      default: `# pip install mailzeno
+from mailzeno import MailZeno
 
-response = requests.post(
-  "https://api.mailzeno.dev/v1/emails",
-  headers={
-    "Authorization": "Bearer mz_api_xxxxxxxx",
-    "Content-Type": "application/json"
+client = MailZeno(api_key="mz_api_xxxxxxxx")
+
+result = client.emails.send(
+    from_="hello@yourapp.com",
+    to="user@example.com",
+    subject="Welcome 👋",
+    html="<strong>Hello world</strong>",
+)
+
+print(result.message_id)`,
+    },
   },
   json={
     "from": "hello@yourapp.com",
@@ -62,33 +71,87 @@ print(response.json())`,
     id: "go",
     label: "Go",
     type: "sdk",
+    install: "go get github.com/Mailzeno/sdks/go",
     code: {
-      default: `package main
+      default: `// go get github.com/Mailzeno/sdks/go
+package main
 
 import (
-  "bytes"
-  "net/http"
+  "context"
+  "fmt"
+  "log"
+
+  "github.com/Mailzeno/sdks/go"
 )
 
 func main() {
-  payload := []byte(\`{
-    "from": "hello@yourapp.com",
-    "to": "user@example.com",
-    "subject": "Welcome 👋",
-    "html": "<strong>Hello world</strong>"
-  }\`)
+  client, err := mailzeno.NewClient("mz_api_xxxxxxxx")
+  if err != nil {
+    log.Fatal(err)
+  }
 
-  req, _ := http.NewRequest(
-    "POST",
-    "https://api.mailzeno.dev/v1/emails",
-    bytes.NewBuffer(payload),
-  )
-
-  req.Header.Set("Authorization", "Bearer mz_api_xxxxxxxx")
-  req.Header.Set("Content-Type", "application/json")
-
-  http.DefaultClient.Do(req)
+  result, err := client.Emails.Send(context.Background(), mailzeno.SendEmailRequest{
+    From:    "hello@yourapp.com",
+    To:      []string{"user@example.com"},
+    Subject: "Welcome 👋",
+    HTML:    "<strong>Hello world</strong>",
+  })
+  if err != nil {
+    log.Fatal(err)
+  }
+  fmt.Println(result.MessageID)
 }`,
+    },
+  },
+
+  {
+    id: "php",
+    label: "PHP",
+    type: "sdk",
+    install: "composer require mailzeno/mailzeno",
+    code: {
+      default: `<?php
+// composer require mailzeno/mailzeno
+
+use MailZeno\MailZeno;
+use MailZeno\SendEmailRequest;
+
+$client = new MailZeno('mz_api_xxxxxxxx');
+
+$result = $client->emails->send(new SendEmailRequest(
+    from: 'hello@yourapp.com',
+    to: 'user@example.com',
+    subject: 'Welcome 👋',
+    html: '<strong>Hello world</strong>',
+));
+
+echo $result->messageId;`,
+    },
+  },
+
+  {
+    id: "java",
+    label: "Java",
+    type: "sdk",
+    install: "dev.mailzeno:mailzeno-java:0.1.0",
+    code: {
+      default: `// Maven: dev.mailzeno:mailzeno-java:0.1.0
+import dev.mailzeno.MailZeno;
+import dev.mailzeno.SendEmailRequest;
+import dev.mailzeno.SendEmailResult;
+
+MailZeno client = MailZeno.builder()
+        .apiKey("mz_api_xxxxxxxx")
+        .build();
+
+SendEmailResult result = client.emails().send(SendEmailRequest.builder()
+        .from("hello@yourapp.com")
+        .to("user@example.com")
+        .subject("Welcome 👋")
+        .html("<strong>Hello world</strong>")
+        .build());
+
+System.out.println(result.messageId());`,
     },
   },
 
