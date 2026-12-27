@@ -2,6 +2,50 @@
 
 The `@mailzeno/client` SDK provides a type-safe, developer-friendly interface to the Mailzeno API. This guide covers advanced configuration and usage patterns.
 
+## Official SDKs
+
+MailZeno ships official SDKs for JavaScript/TypeScript, Python, Go, PHP and Java. All of them default to `https://api.mailzeno.dev` and support raw and template email, attachments, tracking opt-out, idempotency keys and automatic retries.
+
+| Language | Package | Install |
+| --- | --- | --- |
+| JavaScript / TypeScript | `@mailzeno/client` | `npm install @mailzeno/client` |
+| Python | `mailzeno` | `pip install mailzeno` |
+| Go | `github.com/Mailzeno/sdks/go` | `go get github.com/Mailzeno/sdks/go` |
+| PHP | `mailzeno/mailzeno` | `composer require mailzeno/mailzeno` |
+| Java | `dev.mailzeno:mailzeno-java:0.1.0` | Maven Central (see below) |
+
+### Python
+
+<CodeBlock language="bash">
+{`pip install mailzeno`}
+</CodeBlock>
+
+### Go
+
+<CodeBlock language="bash">
+{`go get github.com/Mailzeno/sdks/go`}
+</CodeBlock>
+
+### PHP
+
+<CodeBlock language="bash">
+{`composer require mailzeno/mailzeno`}
+</CodeBlock>
+
+### Java
+
+<CodeBlock language="xml" title="pom.xml">
+{`<dependency>
+  <groupId>dev.mailzeno</groupId>
+  <artifactId>mailzeno-java</artifactId>
+  <version>0.1.0</version>
+</dependency>`}
+</CodeBlock>
+
+Source code for the Python, Go, PHP and Java SDKs lives in the [Mailzeno/sdks](https://github.com/Mailzeno/sdks) repository.
+
+## JavaScript / TypeScript SDK
+
 ## Initialization
 
 <CodeBlock language="typescript" title="mailzeno.ts">

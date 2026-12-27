@@ -65,11 +65,27 @@ MailZeno gives you a modern API layer on top.
 | [`@mailzeno/core`](./packages/core) | Low-level SMTP engine with pooling + retry |
 | [`@mailzeno/client`](./packages/client) | Official JavaScript SDK for MailZeno API |
 
-Install the SDK:
+Official SDKs are available for JavaScript/TypeScript, Python, Go, PHP and Java:
 
-```bash
-npm install @mailzeno/client
+| Language | Package | Install |
+|----------|---------|---------|
+| JavaScript / TypeScript | [`@mailzeno/client`](https://www.npmjs.com/package/@mailzeno/client) | `npm install @mailzeno/client` |
+| Python | [`mailzeno`](https://pypi.org/project/mailzeno/) | `pip install mailzeno` |
+| Go | [`github.com/Mailzeno/sdks/go`](https://github.com/Mailzeno/sdks/tree/main/go) | `go get github.com/Mailzeno/sdks/go` |
+| PHP | [`mailzeno/mailzeno`](https://packagist.org/packages/mailzeno/mailzeno) | `composer require mailzeno/mailzeno` |
+| Java | `dev.mailzeno:mailzeno-java:0.1.0` | Maven Central |
+
+For Java, add the Maven dependency:
+
+```xml
+<dependency>
+  <groupId>dev.mailzeno</groupId>
+  <artifactId>mailzeno-java</artifactId>
+  <version>0.1.0</version>
+</dependency>
 ```
+
+The Python, Go, PHP and Java SDK sources live in [Mailzeno/sdks](https://github.com/Mailzeno/sdks).
 
 ---
 

@@ -25,6 +25,8 @@ const iconMap: Record<string, any> = {
   node: SiNodedotjs,
   python: SiPython,
   go: SiGo,
+  php: Zap,
+  java: Zap,
   serverless: Zap,
 };
 
@@ -42,7 +44,11 @@ export function IntegrateSection() {
       ? "python"
       : active.id === "go"
         ? "go"
-        : "javascript";
+        : active.id === "php"
+          ? "php"
+          : active.id === "java"
+            ? "java"
+            : "javascript";
 
   const copy = () => {
     if (!currentSnippet) return;
