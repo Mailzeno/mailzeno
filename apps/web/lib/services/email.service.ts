@@ -449,14 +449,15 @@ export async function sendEmailService(input: SendEmailInput) {
         if (!usage || !limitWarningDue(usage.count, plan.dailyLimit)) return;
         const { data: userData } =
           await supabaseAdmin.auth.admin.getUserById(input.userId);
-        const email = userData?.user?.email;
-        if (!email) return;
+        const user = userData?.user;
+        const email = user?.email;
+        if (!user || !email) return;
         await sendUsageLimitWarning({
           userId: input.userId,
           email,
           name:
-            (userData.user.user_metadata?.full_name as string | undefined) ||
-            (userData.user.user_metadata?.name as string | undefined),
+            (user.user_metadata?.full_name as string | undefined) ||
+            (user.user_metadata?.name as string | undefined),
           used: usage.count,
           dailyLimit: plan.dailyLimit,
         });

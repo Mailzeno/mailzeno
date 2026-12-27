@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Loader2, Send, AlertCircle } from "lucide-react";
-import { starterTemplates } from "@/lib/templates/starter-templates";
+import { fetchStarterTemplates } from "@/lib/templates/starter-templates";
 import { useSendEmail } from "@/features/send-email/hooks/useSendEmail";
 import EmailFormSection from "@/features/send-email/components/EmailFormSection";
 import MessageEditor from "@/features/send-email/components/MessageEditor";
@@ -48,19 +48,23 @@ export default function SendEmailPage() {
   useEffect(() => {
     if (!templateId) return;
 
-    // Check in starterTemplates (local JSON)
-    const starter = starterTemplates.find(
-      (t) => t.id === templateId
-    );
-
-    if (starter) {
-      setForm((prev) => ({
-        ...prev,
-        subject: starter.subject,
-        body: starter.body,
-      }));
-      return; // stop here
-    }
+    // Check the starter catalogue (database-driven) first
+    let cancelled = false;
+    fetchStarterTemplates().then((templates) => {
+      if (cancelled) return;
+      const starter = templates.find(
+        (t) => t.id === templateId || t.slug === templateId
+      );
+      if (starter) {
+        setForm((prev) => ({
+          ...prev,
+          subject: starter.subject,
+          body: starter.body,
+        }));
+        return;
+      }
+      fetchTemplate();
+    });
 
     // Otherwise fetch from API (user template)
     const fetchTemplate = async () => {
@@ -82,8 +86,9 @@ export default function SendEmailPage() {
       }
     };
 
-    fetchTemplate();
-
+    return () => {
+      cancelled = true;
+    };
   }, [templateId, setForm]);
 
   if (pageLoading) {
