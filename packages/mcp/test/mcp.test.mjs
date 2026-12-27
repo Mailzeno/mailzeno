@@ -20,9 +20,9 @@ function startMockApi() {
         body: body ? JSON.parse(body) : null,
       });
       res.setHeader("Content-Type", "application/json");
-      if (req.url === "/api/health") {
+      if (req.url === "/v1/health") {
         res.end(JSON.stringify({ status: "ok", service: "mailzeno-api" }));
-      } else if (req.url === "/api/v1/emails") {
+      } else if (req.url === "/v1/emails") {
         res.end(JSON.stringify({ success: true, messageId: "mock-message-1" }));
       } else {
         res.statusCode = 404;
@@ -108,7 +108,7 @@ test("MCP server lists tools and sends email through the API", async () => {
     assert.ok(!sent.result.isError, JSON.stringify(sent.result));
     assert.match(sent.result.content[0].text, /mock-message-1/);
 
-    const emailRequest = mock.requests.find((r) => r.url === "/api/v1/emails");
+    const emailRequest = mock.requests.find((r) => r.url === "/v1/emails");
     assert.equal(emailRequest.authorization, "Bearer test-api-key");
     assert.equal(emailRequest.body.subject, "Hello from MCP");
     assert.equal(emailRequest.body.attachments[0].filename, "note.txt");

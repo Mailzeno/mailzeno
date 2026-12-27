@@ -7,14 +7,14 @@
  *
  * Configuration (environment variables):
  *   MAILZENO_API_KEY  (required) Your MailZeno API key from the dashboard.
- *   MAILZENO_BASE_URL (optional) API base URL. Defaults to https://mailzeno.dev
+ *   MAILZENO_BASE_URL (optional) API base URL. Defaults to https://api.mailzeno.dev
  */
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 
 const API_KEY = process.env.MAILZENO_API_KEY;
-const BASE_URL = (process.env.MAILZENO_BASE_URL || "https://mailzeno.dev").replace(/\/+$/, "");
+const BASE_URL = (process.env.MAILZENO_BASE_URL || "https://api.mailzeno.dev").replace(/\/+$/, "");
 
 if (!API_KEY) {
   console.error(
@@ -132,7 +132,7 @@ server.registerTool(
         ],
       };
     }
-    const result = await apiRequest("/api/v1/emails", {
+    const result = await apiRequest("/v1/emails", {
       method: "POST",
       body: JSON.stringify(args),
     });
@@ -195,7 +195,7 @@ server.registerTool(
         ],
       };
     }
-    const result = await apiRequest("/api/v1/emails", {
+    const result = await apiRequest("/v1/emails", {
       method: "POST",
       body: JSON.stringify(args),
     });
@@ -213,7 +213,7 @@ server.registerTool(
     inputSchema: {},
   },
   async () => {
-    const result = await apiRequest("/api/health", { method: "GET" });
+    const result = await apiRequest("/v1/health", { method: "GET" });
     return toolResult(result, "MailZeno API is reachable.");
   },
 );

@@ -9,7 +9,7 @@ The `@mailzeno/client` SDK provides a type-safe, developer-friendly interface to
 
 const mz = new MailZeno(process.env.MAILZENO_API_KEY!, {
   // All options below are optional
-  baseUrl: "https://mailzeno.dev",   
+  baseUrl: "https://api.mailzeno.dev",   
   timeout: 10000,                     // Request timeout in ms
   retries: 2,                         // Max retry attempts
   retryDelay: 500,                    // Base delay between retries (ms)
@@ -32,7 +32,7 @@ const mz = new MailZeno(process.env.MAILZENO_API_KEY!, {
     <tr>
       <td><code>baseUrl</code></td>
       <td>string</td>
-      <td><code>https://mailzeno.dev</code></td>
+      <td><code>https://api.mailzeno.dev</code></td>
       <td>API base URL. Trailing slashes are stripped.</td>
     </tr>
     <tr>

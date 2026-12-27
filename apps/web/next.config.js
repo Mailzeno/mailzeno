@@ -47,6 +47,10 @@ const nextConfig = {
   async rewrites() {
     return [
       {
+        source: "/v1/health",
+        destination: "/api/health",
+      },
+      {
         source: "/v1/:path*",
         destination: "/api/v1/:path*",
       },

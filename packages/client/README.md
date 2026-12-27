@@ -96,7 +96,7 @@ Retries use exponential backoff with jitter.
 
 ```ts
 const mailzeno = new MailZeno("api_key", {
-  baseUrl: "https://mailzeno.dev", // optional
+  baseUrl: "https://api.mailzeno.dev", // optional
   retries: 2,                      // default: 2
   retryDelay: 500,                 // default: 500ms
   timeout: 10000                   // default: 10s
