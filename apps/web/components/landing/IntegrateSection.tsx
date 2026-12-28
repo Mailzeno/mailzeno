@@ -68,7 +68,7 @@ export function IntegrateSection() {
         </h2>
 
         <p className="mt-6 text-lg text-muted-foreground max-w-xl mx-auto leading-relaxed">
-          Use our SDKs or deploy serverless Secure, scalable and ready for
+          Use our SDKs or deploy serverless. Secure, scalable and ready for
           real-world workloads.
         </p>
 

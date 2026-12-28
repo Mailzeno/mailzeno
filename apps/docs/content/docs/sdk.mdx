@@ -1,6 +1,6 @@
 # SDK Usage
 
-The `@mailzeno/client` SDK provides a type-safe, developer-friendly interface to the Mailzeno API. This guide covers advanced configuration and usage patterns.
+MailZeno ships official SDKs for JavaScript/TypeScript, Python, Go, PHP and Java — each provides a developer-friendly interface to the MailZeno API. This guide covers installation, sending your first email in every language, and advanced configuration for the JavaScript/TypeScript SDK.
 
 ## Official SDKs
 
@@ -20,16 +20,83 @@ MailZeno ships official SDKs for JavaScript/TypeScript, Python, Go, PHP and Java
 {`pip install mailzeno`}
 </CodeBlock>
 
+<CodeBlock language="python">
+{`import os
+from mailzeno import MailZeno
+
+client = MailZeno(api_key=os.environ["MAILZENO_API_KEY"])
+
+result = client.emails.send(
+    from_="Acme <hello@acme.com>",
+    to="user@example.com",
+    subject="Welcome to Acme",
+    html="<p>Thanks for signing up.</p>",
+    text="Thanks for signing up.",
+)
+
+print(result.success, result.message_id)`}
+</CodeBlock>
+
 ### Go
 
 <CodeBlock language="bash">
 {`go get github.com/Mailzeno/sdks/go`}
 </CodeBlock>
 
+<CodeBlock language="go">
+{`package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"os"
+
+	"github.com/Mailzeno/sdks/go"
+)
+
+func main() {
+	client, err := mailzeno.NewClient(os.Getenv("MAILZENO_API_KEY"))
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	result, err := client.Emails.Send(context.Background(), mailzeno.SendEmailRequest{
+		From:    "Acme <hello@acme.com>",
+		To:      []string{"user@example.com"},
+		Subject: "Welcome to Acme",
+		HTML:    "<p>Thanks for signing up.</p>",
+		Text:    "Thanks for signing up.",
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(result.MessageID)
+}`}
+</CodeBlock>
+
 ### PHP
 
 <CodeBlock language="bash">
 {`composer require mailzeno/mailzeno`}
+</CodeBlock>
+
+<CodeBlock language="php">
+{`<?php
+
+use MailZeno\\MailZeno;
+use MailZeno\\SendEmailRequest;
+
+$client = new MailZeno(getenv('MAILZENO_API_KEY'));
+
+$result = $client->emails->send(new SendEmailRequest(
+    from: 'Acme <hello@acme.com>',
+    to: 'user@example.com',
+    subject: 'Welcome to Acme',
+    html: '<p>Thanks for signing up.</p>',
+));
+
+echo $result->messageId;`}
 </CodeBlock>
 
 ### Java
@@ -40,6 +107,25 @@ MailZeno ships official SDKs for JavaScript/TypeScript, Python, Go, PHP and Java
   <artifactId>mailzeno-java</artifactId>
   <version>0.1.0</version>
 </dependency>`}
+</CodeBlock>
+
+<CodeBlock language="java">
+{`import dev.mailzeno.MailZeno;
+import dev.mailzeno.SendEmailRequest;
+import dev.mailzeno.SendEmailResult;
+
+MailZeno client = MailZeno.builder()
+        .apiKey(System.getenv("MAILZENO_API_KEY"))
+        .build();
+
+SendEmailResult result = client.emails().send(SendEmailRequest.builder()
+        .from("Acme <hello@acme.com>")
+        .to("user@example.com")
+        .subject("Welcome to Acme")
+        .html("<p>Thanks for signing up.</p>")
+        .build());
+
+System.out.println(result.messageId());`}
 </CodeBlock>
 
 Source code for the Python, Go, PHP and Java SDKs lives in the [Mailzeno/sdks](https://github.com/Mailzeno/sdks) repository.
@@ -157,7 +243,7 @@ await mz.emails.send({
   variables: { name: "Harsh" },
 })
 
-// Dianamic Variables
+// Dynamic variables
 await mz.emails.send({
   smtpId: "your_smtp_id",
   from: "you@example.com",
@@ -208,7 +294,7 @@ Retry delay uses linear backoff with jitter: `retryDelay × (attempt + 1) + rand
 
 ## Error handling
 
-The SDK throws `MailzenoError` for all failures — it does not use a result pattern:
+The SDK throws `MailZenoError` for all failures — it does not use a result pattern:
 
 <CodeBlock language="typescript">
 {`import { MailZeno } from "@mailzeno/client"
@@ -261,7 +347,7 @@ The SDK throws on all API errors. Network errors and timeouts also throw after a
   SendEmailResponse,
 } from "@mailzeno/client"
 
-// Mailzeno class and MailzenoError are also exported`}
+// MailZeno class and MailZenoError are also exported`}
 </CodeBlock>
 
 ## Next steps
