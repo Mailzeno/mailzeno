@@ -2,6 +2,12 @@
 
 Track the latest updates, new features, and improvements to MailZeno.
 
+## Web app v0.11.1 — 28 December 2026
+
+### Changed
+
+- **Documentation and landing polish** — corrected copy on the landing page, added send examples for the Python, Go, PHP and Java SDKs to the [SDK](/sdk) documentation, and aligned error-class naming across the docs.
+
 ## Web app v0.11.0 — 27 December 2026
 
 ### Added
@@ -25,7 +31,7 @@ Track the latest updates, new features, and improvements to MailZeno.
 
 ### Changed
 
-- **Canonical API base URL** — documentation, dashboard integration snippets and the `@mailzeno/client` SDK (0.4.1) now use `https://mailzeno.dev` as the single API base URL everywhere. Existing integrations keep working unchanged.
+- **Unified API base URL in docs and snippets** — documentation, dashboard integration snippets and the `@mailzeno/client` SDK (0.4.1) were aligned on a single API base URL. This was superseded the same day by v0.9.2, which moved the canonical base URL to `https://api.mailzeno.dev`. Existing integrations keep working unchanged.
 
 ## Web app v0.9.0 — 26 December 2026
 
@@ -83,5 +89,11 @@ Track the latest updates, new features, and improvements to MailZeno.
 - **Login with Google** — you can now sign in or create an account with your Google account from the login and signup pages, alongside GitHub. The Google consent screen shows MailZeno, so you always know which app you are signing in to.
 
 ## SDK releases
+
+- **JavaScript / TypeScript** — `@mailzeno/client` on npm (versions below)
+- **Python** — `mailzeno` 0.1.0 on PyPI (`pip install mailzeno`)
+- **Go** — `github.com/Mailzeno/sdks/go` v0.1.0 (`go get github.com/Mailzeno/sdks/go`)
+- **PHP** — `mailzeno/mailzeno` 0.1.0 on Packagist (`composer require mailzeno/mailzeno`)
+- **Java** — `dev.mailzeno:mailzeno-java:0.1.0` on Maven Central
 
 <ChangelogWrapper />

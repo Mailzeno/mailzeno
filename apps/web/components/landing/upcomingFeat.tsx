@@ -36,7 +36,7 @@ export function UpcomingFeature() {
               Build forms, collect submissions, and trigger emails in one flow.
             </h2>
             <p className="mt-4 max-w-xl text-base text-muted-foreground sm:text-lg">
-              Your forms module is ready in MailZeno. Create a form, share it
+              Forms are built into MailZeno. Create a form, share it
               publicly, and manage submissions from your dashboard.
             </p>
 

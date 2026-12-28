@@ -29,7 +29,7 @@ export function OpenSourceSection() {
         >
           MailZeno is built in the open. Transparent architecture, auditable
           core, and community-driven development. Fork it, contribute,
-          self-host it you’re always in control.
+          self-host it — you’re always in control.
         </motion.p>
 
         {/* GitHub Badge */}
@@ -58,7 +58,7 @@ export function OpenSourceSection() {
           </a>
 
           <p className="mt-4 text-sm text-muted-foreground">
-            {" "} Built in Public •{" "} Devloper Friendly.
+            {" "} Built in Public •{" "} Developer Friendly.
           </p>
         </motion.div>
 
