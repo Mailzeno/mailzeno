@@ -6,7 +6,6 @@ import {
   validateFeedbackText,
 } from "@/lib/services/system-email.service";
 
-const FEEDBACK_RECIPIENT = "arreharsh@gmail.com";
 
 // Basic per-user guard against accidental double-sends and spam.
 // In-memory is fine here: feedback volume is low and a restart only
@@ -37,6 +36,14 @@ export async function POST(req: Request) {
 
   if (!user) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+  }
+
+  const recipient = process.env.FEEDBACK_EMAIL?.trim();
+  if (!recipient) {
+    return NextResponse.json(
+      { message: "Feedback is not configured" },
+      { status: 503 },
+    );
   }
 
   const body = await req.json().catch(() => null);
@@ -84,7 +91,7 @@ export async function POST(req: Request) {
   ].join("\n");
 
   const result = await sendSystemNotification({
-    to: FEEDBACK_RECIPIENT,
+    to: recipient,
     subject: `New MailZeno feedback from ${name}`,
     html,
     text,
