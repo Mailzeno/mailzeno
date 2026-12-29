@@ -25,8 +25,15 @@ export async function POST(req: Request) {
       email: address,
       options: { redirectTo },
     });
-    const actionLink = data?.properties?.action_link;
-    if (!error && actionLink) {
+    const hashedToken = data?.properties?.hashed_token;
+    if (!error && hashedToken) {
+      // Link to our own confirmation route, which verifies the token hash
+      // server-side and stores the recovery session in cookies. The raw
+      // action link instead returns tokens in the URL hash fragment, which
+      // the cookie-based browser client never picks up.
+      const resetLink =
+        `${appUrl}/auth/confirm?token_hash=${encodeURIComponent(hashedToken)}` +
+        `&type=recovery&next=${encodeURIComponent("/reset/update-password")}`;
       const result = await sendSystemEmail({
         to: address,
         templateSlug: "password-reset",
@@ -34,7 +41,7 @@ export async function POST(req: Request) {
         variables: {
           name: address.split("@")[0],
           company: "MailZeno",
-          reset_link: actionLink,
+          reset_link: resetLink,
         },
       });
       if (result.sent) return NextResponse.json({ ok: true });
