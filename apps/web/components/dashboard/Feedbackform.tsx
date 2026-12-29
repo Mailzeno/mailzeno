@@ -1,6 +1,7 @@
 import { MessageCircleQuestion } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { RefObject } from "react";
+import { RefObject, useState } from "react";
+import { useToast } from "@/components/ui/use-toast";
 
 export function FeedbackDropdown({
   feedbackOpen,
@@ -17,6 +18,43 @@ export function FeedbackDropdown({
   feedbackInputRef: RefObject<HTMLTextAreaElement | null>;
   className?: string;
 }) {
+  const { toast } = useToast();
+  const [isSending, setIsSending] = useState(false);
+
+  async function sendFeedback() {
+    const text = feedback.trim();
+    if (!text || isSending) return;
+    setIsSending(true);
+    try {
+      const res = await fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ feedback: text }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.message || "Failed to send feedback");
+      }
+      toast({
+        title: "Thanks for your feedback!",
+        description: "Your feedback has been sent to the MailZeno team.",
+      });
+      setFeedback("");
+      setFeedbackOpen(false);
+    } catch (error) {
+      toast({
+        title: "Could not send feedback",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Please try again in a moment.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSending(false);
+    }
+  }
+
   return (
     <div className={`relative ${className ?? ""}`}>
       <div
@@ -44,6 +82,7 @@ export function FeedbackDropdown({
 
             <div className="flex gap-2 justify-end">
               <Button
+                disabled={isSending}
                 onClick={() => {
                   setFeedbackOpen(false);
                   setFeedback("");
@@ -55,16 +94,11 @@ export function FeedbackDropdown({
 
               <Button
                 variant="main"
-                onClick={() => {
-                  if (feedback.trim()) {
-                    console.log("Feedback sent:", feedback);
-                    setFeedback("");
-                    setFeedbackOpen(false);
-                  }
-                }}
+                disabled={isSending || !feedback.trim()}
+                onClick={sendFeedback}
                 className="px-3 py-1 text-sm rounded-md hover:shadow-md"
               >
-                Send
+                {isSending ? "Sending..." : "Send"}
               </Button>
             </div>
           </div>
