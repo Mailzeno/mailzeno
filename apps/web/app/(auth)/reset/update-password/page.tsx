@@ -25,25 +25,71 @@ export default function UpdatePasswordPage() {
   const [isUpdated, setIsUpdated] = useState(false);
   const [isValidSession, setIsValidSession] = useState<boolean | null>(null);
 
-  // Detect recovery session properly
+  // Detect recovery session properly. The primary flow verifies the reset
+  // token server-side (see /auth/confirm), so the session arrives via
+  // cookies. The fallback email flow instead returns tokens in the URL hash
+  // fragment, which the cookie-based client does not parse on its own, so
+  // adopt them explicitly before deciding the link is invalid.
   useEffect(() => {
-    const checkRecoverySession = async () => {
-      const { data } = await supabase.auth.getSession();
+    let cancelled = false;
 
-      if (!data.session) {
-        toast({
-          title: "Invalid or expired link",
-          description: "Please request a new password reset link.",
-          variant: "destructive",
+    const markInvalid = () => {
+      if (cancelled) return;
+      toast({
+        title: "Invalid or expired link",
+        description: "Please request a new password reset link.",
+        variant: "destructive",
+      });
+      router.replace("/login");
+      setIsValidSession(false);
+    };
+
+    const checkRecoverySession = async () => {
+      const hash = new URLSearchParams(window.location.hash.slice(1));
+      const accessToken = hash.get("access_token");
+      const refreshToken = hash.get("refresh_token");
+      if (accessToken && refreshToken) {
+        const { error } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
         });
-        router.replace("/login");
-        setIsValidSession(false);
-      } else {
-        setIsValidSession(true);
+        // Keep tokens out of the address bar and browser history.
+        window.history.replaceState(null, "", window.location.pathname);
+        if (!error) {
+          if (!cancelled) setIsValidSession(true);
+          return;
+        }
       }
+
+      const { data } = await supabase.auth.getSession();
+      if (data.session) {
+        if (!cancelled) setIsValidSession(true);
+        return;
+      }
+
+      // Give the client a brief chance to restore the session (for example
+      // right after the confirmation redirect) before calling it invalid.
+      const { data: listener } = supabase.auth.onAuthStateChange(
+        (_event, session) => {
+          if (session && !cancelled) setIsValidSession(true);
+        }
+      );
+      window.setTimeout(() => {
+        listener.subscription.unsubscribe();
+        supabase.auth.getSession().then(({ data: retry }) => {
+          if (retry.session) {
+            if (!cancelled) setIsValidSession(true);
+          } else {
+            markInvalid();
+          }
+        });
+      }, 1500);
     };
 
     checkRecoverySession();
+    return () => {
+      cancelled = true;
+    };
   }, [supabase, router, toast]);
 
   if (isValidSession === null) {
