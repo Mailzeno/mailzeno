@@ -2,6 +2,12 @@
 
 Track the latest updates, new features, and improvements to MailZeno.
 
+## Web app v0.11.4 — 30 December 2026
+
+### Changed
+
+- **Row level security for webhook tables** — webhook endpoints and their delivery history are now protected by database-level row security, so each account can only access its own records. Self-hosted deployments should apply migration `0005_webhook_rls.sql`.
+
 ## Web app v0.11.3 — 29 December 2026
 
 ### Added
