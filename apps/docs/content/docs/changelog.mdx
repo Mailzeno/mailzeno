@@ -2,111 +2,153 @@
 
 Track the latest updates, new features, and improvements to MailZeno.
 
-## Web app v0.11.4 — 30 December 2026
+<ChangelogEntry version="v0.11.5" date="30 December 2026" latest>
+
+### Changed
+
+- **Changelog timeline** — this page now presents each release on a timeline. Select a version to expand its details, with the latest release marked and open by default.
+
+</ChangelogEntry>
+
+<ChangelogEntry version="v0.11.4" date="30 December 2026">
 
 ### Changed
 
 - **Row level security for webhook tables** — webhook endpoints and their delivery history are now protected by database-level row security, so each account can only access its own records. Self-hosted deployments should apply migration `0005_webhook_rls.sql`.
 
-## Web app v0.11.3 — 29 December 2026
+</ChangelogEntry>
+
+<ChangelogEntry version="v0.11.3" date="29 December 2026">
 
 ### Added
 
 - **Dashboard feedback** — the feedback form in the dashboard header now delivers your message to the MailZeno team, with a confirmation once it is sent.
 
-## Web app v0.11.2 — 29 December 2026
+</ChangelogEntry>
+
+<ChangelogEntry version="v0.11.2" date="29 December 2026">
 
 ### Fixed
 
 - **Password reset links** — reset emails now confirm through a secure server-side verification step, so opening the link reliably starts a recovery session on the new-password page instead of reporting the link as invalid.
 
-## Web app v0.11.1 — 28 December 2026
+</ChangelogEntry>
+
+<ChangelogEntry version="v0.11.1" date="28 December 2026">
 
 ### Changed
 
 - **Documentation and landing polish** — corrected copy on the landing page, added send examples for the Python, Go, PHP and Java SDKs to the [SDK](/sdk) documentation, and aligned error-class naming across the docs.
 
-## Web app v0.11.0 — 27 December 2026
+</ChangelogEntry>
+
+<ChangelogEntry version="v0.11.0" date="27 December 2026">
 
 ### Added
 
 - **Expanded starter template library** — a larger, redesigned catalogue of professionally designed starter templates (welcome, email verification, password reset, one-time passcode, invoice, order confirmation, shipping update, newsletter, product launch, limited-time offer, meeting confirmation, usage alerts and more), maintained centrally and delivered to the dashboard without an app update. Copy any starter into your library and make it your own.
 - **Account email triggers** — new accounts now receive a welcome email, password reset emails use the redesigned system template, and you get a usage alert when you cross 80% of your daily sending limit.
 
-## Web app v0.10.0 — 27 December 2026
+</ChangelogEntry>
+
+<ChangelogEntry version="v0.10.0" date="27 December 2026">
 
 ### Added
 
 - **Official SDKs for Python, Go, PHP and Java** — send email from your stack of choice: `pip install mailzeno` (PyPI), `go get github.com/Mailzeno/sdks/go`, `composer require mailzeno/mailzeno` (Packagist) and `dev.mailzeno:mailzeno-java:0.1.0` (Maven Central), alongside the existing `@mailzeno/client` JavaScript/TypeScript SDK. All SDKs default to `https://api.mailzeno.dev` and support raw and template email, attachments, tracking opt-out, idempotency keys and automatic retries. See the [SDK](/sdk) documentation.
 
-## Web app v0.9.2 — 27 December 2026
+</ChangelogEntry>
+
+<ChangelogEntry version="v0.9.2" date="27 December 2026">
 
 ### Changed
 
 - **Canonical API base URL** — the API now lives on its own host: documentation, dashboard integration snippets, `@mailzeno/client` (0.4.2), `@mailzeno/mcp` (0.1.1) and the Python, Go, PHP and Java SDKs all default to `https://api.mailzeno.dev` with `/v1/*` endpoints, including `GET /v1/health`. Existing integrations on the previous base URL keep working unchanged.
 
-## Web app v0.9.1 — 27 December 2026
+</ChangelogEntry>
+
+<ChangelogEntry version="v0.9.1" date="27 December 2026">
 
 ### Changed
 
 - **Unified API base URL in docs and snippets** — documentation, dashboard integration snippets and the `@mailzeno/client` SDK (0.4.1) were aligned on a single API base URL. This was superseded the same day by v0.9.2, which moved the canonical base URL to `https://api.mailzeno.dev`. Existing integrations keep working unchanged.
 
-## Web app v0.9.0 — 26 December 2026
+</ChangelogEntry>
+
+<ChangelogEntry version="v0.9.0" date="26 December 2026">
 
 ### Added
 
 - **Email open and click tracking** — HTML email now carries a tracking pixel and signed link redirects, so Dashboard → Logs shows each message moving from sent to opened to clicked, with counts and timestamps. Subscribe webhooks to the new `email.opened` and `email.clicked` events, or opt out per send with `"tracking": false`. See the [Email Tracking](/tracking) documentation.
 
-## Web app v0.8.0 — 26 December 2026
+</ChangelogEntry>
+
+<ChangelogEntry version="v0.8.0" date="26 December 2026">
 
 ### Added
 
 - **MCP server** — connect any MCP-compatible AI agent (Muse, Cursor, Claude Desktop, Claude Code, and others) to MailZeno with the official `@mailzeno/mcp` package on npm. Agents can send email and template email through your own SMTP or Gmail-connected sender using your MailZeno API key. See the [MCP Server](/mcp) documentation.
 
-## Web app v0.7.0 — 26 December 2026
+</ChangelogEntry>
+
+<ChangelogEntry version="v0.7.0" date="26 December 2026">
 
 ### Added
 
 - **Webhooks** — receive a signed HTTP POST to your server when an email is sent (`email.sent`) or fails to send (`email.failed`). Manage endpoints from the new Dashboard → Webhooks page or the `/api/webhooks` API, send a test ping, and verify deliveries with the `X-MailZeno-Signature` HMAC header. Failed deliveries are retried with backoff and recorded in delivery logs. Delivery, open, click, bounce and complaint events are planned for a future release. See the [Webhooks](/webhooks) documentation.
 
-## Web app v0.6.2 — 24 December 2026
+</ChangelogEntry>
+
+<ChangelogEntry version="v0.6.2" date="24 December 2026">
 
 ### Changed
 
 - **Packages v0.4.0** — `@mailzeno/client` and `@mailzeno/core` 0.4.0 are now published on npm with email attachments support; the web app now uses `@mailzeno/core` 0.4.0.
 
-## Web app v0.6.1 — 24 December 2026
+</ChangelogEntry>
+
+<ChangelogEntry version="v0.6.1" date="24 December 2026">
 
 ### Changed
 
 - **Attach button in the message box** — the dashboard send page now has an Attach button in the message editor header, with attached files shown as removable chips inside the box.
 
-## Web app v0.6.0 — 24 December 2026
+</ChangelogEntry>
+
+<ChangelogEntry version="v0.6.0" date="24 December 2026">
 
 ### Added
 
 - **Email attachments** — send files and photos with your email from the API, the SDK and the dashboard send page. Attachments are base64-encoded in the request (`filename`, `content`, optional `contentType`), up to 5 files and 3 MB total, over both SMTP and Gmail-connected accounts. Ships with SDK v0.4.0 and core v0.4.0.
 
-## Web app v0.5.1 — 23 December 2026
+</ChangelogEntry>
+
+<ChangelogEntry version="v0.5.1" date="23 December 2026">
 
 ### Changed
 
 - **Repository and documentation improvements** — clearer open-core licensing, contributor setup guides, issue and pull request templates, automated dependency updates, unit tests for the SDK and core packages, and synchronized environment variable documentation.
 - **SDK error handling** — API errors now surface their status, code, and request ID immediately instead of being retried as network errors (ships with the next SDK release).
 
-## Web app v0.5.0 — 23 December 2026
+</ChangelogEntry>
+
+<ChangelogEntry version="v0.5.0" date="23 December 2026">
 
 ### Changed
 
 - **Self-hosting ready** — MailZeno can now run on your own server with Docker: web app, docs and automatic HTTPS in one `docker compose up`. See `deploy/README.md` in the repository for the deployment guide.
 
-## Web app v0.4.0 — 23 December 2026
+</ChangelogEntry>
+
+<ChangelogEntry version="v0.4.0" date="23 December 2026">
 
 ### Added
 
 - **Login with Google** — you can now sign in or create an account with your Google account from the login and signup pages, alongside GitHub. The Google consent screen shows MailZeno, so you always know which app you are signing in to.
 
-## SDK releases
+</ChangelogEntry>
+
+<ChangelogEntry version="SDK releases">
 
 - **JavaScript / TypeScript** — `@mailzeno/client` on npm (versions below)
 - **Python** — `mailzeno` 0.1.0 on PyPI (`pip install mailzeno`)
@@ -115,3 +157,5 @@ Track the latest updates, new features, and improvements to MailZeno.
 - **Java** — `dev.mailzeno:mailzeno-java:0.1.0` on Maven Central
 
 <ChangelogWrapper />
+
+</ChangelogEntry>
