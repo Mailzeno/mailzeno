@@ -6,6 +6,7 @@ import { MethodBadge } from "@/components/MethodBadge";
 import { EndpointUrl } from "@/components/EndpointUrl";
 import { Steps, Step } from "@/components/Steps";
 import ChangelogWrapper from "@/components/ChangelogWrapper";
+import { ChangelogEntry } from "@/components/ChangelogEntry";
 
 export function useMDXComponents(components: MDXComponents): MDXComponents {
     return {
@@ -17,6 +18,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
         Steps,
         Step,
         ChangelogWrapper,
+        ChangelogEntry,
         ...components,
     };
 }
