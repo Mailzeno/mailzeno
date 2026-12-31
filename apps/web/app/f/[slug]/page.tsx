@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { PublicForm } from "@/components/forms/public-form";
 
@@ -30,6 +31,37 @@ async function getForm(slug: string) {
 
   const data = await res.json();
   return data.data || data;
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const form = await getForm(slug);
+  const title = form?.name || slug.replace(/-/g, " ");
+  const description = "Fill out this form.";
+
+  // Shared form links must not carry the website preview image, so the
+  // Open Graph and Twitter images inherited from the root layout are
+  // explicitly cleared here.
+  return {
+    title,
+    description,
+    openGraph: {
+      type: "website",
+      title,
+      description,
+      images: [],
+    },
+    twitter: {
+      card: "summary",
+      title,
+      description,
+      images: [],
+    },
+  };
 }
 
 export default async function FormPage({

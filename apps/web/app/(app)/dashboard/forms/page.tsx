@@ -6,6 +6,7 @@ import { Plus, FileText, Copy, Trash2, Check, ArrowRight, Pencil } from "lucide-
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import Link from "next/link";
+import { getFormPublicUrl } from "@/lib/forms/form-url";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -109,7 +110,7 @@ export default function FormsPage() {
   }
 
   async function handleCopy(form: Form) {
-    const publicUrl = `${window.location.origin}/f/${form.slug}`;
+    const publicUrl = getFormPublicUrl(form.slug);
 
     try {
       const copied = await copyTextToClipboard(publicUrl);
