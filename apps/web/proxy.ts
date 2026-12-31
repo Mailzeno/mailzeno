@@ -31,6 +31,33 @@ export async function proxy(request: NextRequest) {
     )
   }
 
+  // Public forms live on their own subdomain: forms.mailzeno.dev/<slug>
+  if (host.startsWith("forms.mailzeno.dev")) {
+    // Form pages, short links and the form API keep their existing routes.
+    if (
+      pathname.startsWith("/f/") ||
+      pathname.startsWith("/s/") ||
+      pathname.startsWith("/api/")
+    ) {
+      return NextResponse.next()
+    }
+
+    // The subdomain root has no page of its own.
+    if (pathname === "/") {
+      return NextResponse.redirect("https://mailzeno.dev")
+    }
+
+    // A single path segment is a form slug.
+    const segments = pathname.split("/").filter(Boolean)
+    if (segments.length === 1) {
+      const url = request.nextUrl.clone()
+      url.pathname = `/f/${segments[0]}`
+      return NextResponse.rewrite(url)
+    }
+
+    return NextResponse.json({ error: "Not found" }, { status: 404 })
+  }
+
   const response = NextResponse.next()
 
   const supabase = createServerClient(

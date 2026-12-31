@@ -7,6 +7,7 @@ import { parseFormSettings } from "@/lib/services/forms.service";
 import { BackButton } from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
 import { FormIntegrationActions } from "@/components/forms/form-integration-actions";
+import { getFormPublicUrl, getFormShortUrl } from "@/lib/forms/form-url";
 
 function generateShortCode(length = 7) {
   const alphabet =
@@ -149,10 +150,10 @@ export default async function FormDetailPage({
           <p className="text-sm font-medium">Public URL</p>
           <div className="mt-2 flex items-center gap-3 flex-wrap">
             <code className="px-3 py-2 rounded-lg bg-muted text-sm">
-              {`${appUrl}/f/${form.slug}`}
+              {getFormPublicUrl(form.slug)}
             </code>
             <Link
-              href={`${appUrl}/f/${form.slug}`}
+              href={getFormPublicUrl(form.slug)}
               target="_blank"
               rel="noreferrer"
             >
@@ -168,12 +169,12 @@ export default async function FormDetailPage({
           <div className="mt-2 flex items-center gap-3 flex-wrap">
             <code className="px-3 py-2 rounded-lg bg-muted text-sm">
               {shortCode
-                ? `${appUrl}/s/${shortCode}`
+                ? getFormShortUrl(shortCode)
                 : "Not generated for this form"}
             </code>
             {shortCode ? (
               <Link
-                href={`${appUrl}/s/${shortCode}`}
+                href={getFormShortUrl(shortCode)}
                 target="_blank"
                 rel="noreferrer"
               >
