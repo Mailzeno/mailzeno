@@ -1,13 +1,13 @@
 {
   "name": "web",
-  "version": "0.11.6",
+  "version": "0.11.7",
   "private": true,
   "scripts": {
     "build": "next build",
     "dev": "next dev",
     "lint": "eslint .",
     "start": "next start",
-    "test": "node --test lib/services/webhook.service.test.ts lib/services/tracking.service.test.ts lib/services/system-email.service.test.ts"
+    "test": "node --test lib/services/webhook.service.test.ts lib/services/tracking.service.test.ts lib/services/system-email.service.test.ts lib/templates/starter-templates.test.ts"
   },
   "dependencies": {
     "@aws-amplifygen3/auth-js": "^1.0.0",
