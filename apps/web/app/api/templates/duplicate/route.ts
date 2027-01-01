@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { isSystemTemplateSlug } from "@/lib/templates/starter-templates";
 
 function extractVariables(text: string) {
   return [...new Set([...text.matchAll(/{{(.*?)}}/g)].map((m) => m[1].trim()))];
@@ -23,13 +24,17 @@ export async function POST(req: Request) {
 
   let source: { name: string; subject: string; body: string; category?: string | null } | null = null;
 
-  const { data: starter } = await supabaseAdmin
-    .from("system_templates")
-    .select("name, subject, body, category")
-    .or(`slug.eq.${id},id.eq.${id}`)
-    .eq("is_active", true)
-    .maybeSingle();
-  if (starter) source = starter;
+  // System email templates are internal and can never be copied into
+  // a user's library, whether addressed by slug or by id.
+  if (!isSystemTemplateSlug(id)) {
+    const { data: starter } = await supabaseAdmin
+      .from("system_templates")
+      .select("slug, name, subject, body, category")
+      .or(`slug.eq.${id},id.eq.${id}`)
+      .eq("is_active", true)
+      .maybeSingle();
+    if (starter && !isSystemTemplateSlug(starter.slug)) source = starter;
+  }
 
   if (!source) {
     const { data: own } = await supabase
